@@ -43,6 +43,7 @@
   BaseCryptLib
   PlatformPasswordLib
   VariablePolicyHelperLib
+  RngLib
 
 [Guids]
   gUserAuthenticationGuid                       ## CONSUMES  ## GUID
