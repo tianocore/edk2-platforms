@@ -27,30 +27,6 @@
 // ---------------------------------------------------------------------------
 
 /**
-  Read a big-endian UINT32 from a raw FDT property byte stream at Offset.
-**/
-STATIC
-UINT32
-FdtReadU32Be (
-  IN CONST VOID  *Data
-  )
-{
-  return SwapBytes32 (*(CONST UINT32 *)Data);
-}
-
-/**
-  Read a big-endian UINT64 from a raw FDT property byte stream at Offset.
-**/
-STATIC
-UINT64
-FdtReadU64Be (
-  IN CONST VOID  *Data
-  )
-{
-  return SwapBytes64 (*(CONST UINT64 *)Data);
-}
-
-/**
   Read a (address-cells, size-cells) register pair from a FDT "reg" property.
 
   Both address-cells and size-cells are assumed to be 2 (64-bit), which is
@@ -89,8 +65,8 @@ FdtReadReg (
   }
 
   P     = (CONST UINT8 *)Prop + EntryIndex * EntrySize;
-  *Base = ((UINT64)FdtReadU32Be (P) << 32) | FdtReadU32Be (P + 4);
-  *Size = ((UINT64)FdtReadU32Be (P + 8) << 32) | FdtReadU32Be (P + 12);
+  *Base = ((UINT64)Fdt32ToCpu (ReadUnaligned32 (P)) << 32) | Fdt32ToCpu (ReadUnaligned32 (P + 4));
+  *Size = ((UINT64)Fdt32ToCpu (ReadUnaligned32 (P + 8)) << 32) | Fdt32ToCpu (ReadUnaligned32 (P + 12));
   return EFI_SUCCESS;
 }
 
@@ -129,7 +105,7 @@ FdtReadFirstIrq (
       return EFI_NOT_FOUND;
     }
 
-    *Irq = FdtReadU32Be (P + 4);
+    *Irq = Fdt32ToCpu (ReadUnaligned32 (P + 4));
   } else {
     //
     // interrupts: [irq(4)] ...
@@ -138,7 +114,7 @@ FdtReadFirstIrq (
       return EFI_NOT_FOUND;
     }
 
-    *Irq = FdtReadU32Be (P);
+    *Irq = Fdt32ToCpu (ReadUnaligned32 (P));
   }
 
   return EFI_SUCCESS;
@@ -281,9 +257,9 @@ DiscoverPlatformTopology (
     }
 
     if (PropSize == sizeof (UINT32)) {
-      HartId = FdtReadU32Be (Prop);
+      HartId = Fdt32ToCpu (ReadUnaligned32 (Prop));
     } else if (PropSize == sizeof (UINT64)) {
-      HartId = FdtReadU64Be (Prop);
+      HartId = Fdt64ToCpu (ReadUnaligned64 (Prop));
     } else {
       goto NextCpu;
     }
@@ -299,7 +275,7 @@ DiscoverPlatformTopology (
                             &PropSize
                             );
     if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
-      SocketId = FdtReadU32Be (Prop);
+      SocketId = Fdt32ToCpu (ReadUnaligned32 (Prop));
     }
 
     if (SocketId >= Topo->NumSockets) {
@@ -342,7 +318,7 @@ DiscoverPlatformTopology (
                                      &PropSize
                                      );
       if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
-        UINT32  Bs = FdtReadU32Be (Prop);
+        UINT32  Bs = Fdt32ToCpu (ReadUnaligned32 (Prop));
         Topo->CbomBlockSize = (Bs > 0) ? (UINT32)HighBitSet32 (Bs) : 0;
       }
 
@@ -354,7 +330,7 @@ DiscoverPlatformTopology (
                             &PropSize
                             );
       if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
-        UINT32  Bs = FdtReadU32Be (Prop);
+        UINT32  Bs = Fdt32ToCpu (ReadUnaligned32 (Prop));
         Topo->CbozBlockSize = (Bs > 0) ? (UINT32)HighBitSet32 (Bs) : 0;
       }
 
@@ -424,7 +400,7 @@ NextCpu:
                         )
            ) && (IeSize >= 8))
     {
-      IrqType = FdtReadU32Be ((CONST UINT8 *)IeProp + 4);
+      IrqType = Fdt32ToCpu (ReadUnaligned32 ((CONST UINT8 *)IeProp + 4));
     }
 
     if (IrqType == RISCV_IRQ_S_EXT) {
@@ -463,7 +439,7 @@ NextCpu:
                           &PropSize
                           );
     if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
-      Topo->ImsicNumIds = FdtReadU32Be (Prop);
+      Topo->ImsicNumIds = Fdt32ToCpu (ReadUnaligned32 (Prop));
     } else {
       DEBUG ((DEBUG_ERROR, "%a: riscv,num-ids missing\n", __func__));
       return EFI_PROTOCOL_ERROR;
@@ -482,7 +458,7 @@ NextCpu:
     if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
       UINT32  GuestIndexBits;
 
-      GuestIndexBits = FdtReadU32Be (Prop);
+      GuestIndexBits = Fdt32ToCpu (ReadUnaligned32 (Prop));
 
       if (GuestIndexBits >= 32) {
         Topo->AiaGuests = MAX_UINT32;
@@ -508,7 +484,7 @@ NextCpu:
                           &PropSize
                           );
     if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
-      Topo->ImsicGroupShift = FdtReadU32Be (Prop);
+      Topo->ImsicGroupShift = Fdt32ToCpu (ReadUnaligned32 (Prop));
     } else if (Topo->NumSockets > 1) {
       DEBUG ((DEBUG_ERROR, "%a: riscv,group-index-shift missing for multi-socket\n", __func__));
       return EFI_PROTOCOL_ERROR;
@@ -607,7 +583,7 @@ NextCpu:
                                   &PropSize
                                   );
         if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
-          NumSources = FdtReadU32Be (Prop);
+          NumSources = Fdt32ToCpu (ReadUnaligned32 (Prop));
         }
 
         //
@@ -785,9 +761,9 @@ NextCpu:
     if (!EFI_ERROR (Status)) {
       ASSERT (RegSize == 8 || RegSize == 16);
       if (RegSize == 8) {
-        Topo->TpmSize = FdtReadU32Be ((UINT8 *)RegProp + 4);
+        Topo->TpmSize = Fdt32ToCpu (ReadUnaligned32 ((CONST UINT8 *)RegProp + 4));
       } else if (RegSize == 16) {
-        Topo->TpmSize = FdtReadU64Be ((UINT8 *)RegProp + 8);
+        Topo->TpmSize = Fdt64ToCpu (ReadUnaligned64 ((CONST UINT8 *)RegProp + 8));
       }
 
       //
@@ -914,7 +890,7 @@ NextCpu:
         //
         // Cell [5]: parent interrupt (GSI).
         //
-        Topo->PcieLinkGsi[Pin - 1] = FdtReadU32Be (Map + Offset + 5 * sizeof (UINT32));
+        Topo->PcieLinkGsi[Pin - 1] = Fdt32ToCpu (ReadUnaligned32 (Map + Offset + 5 * sizeof (UINT32)));
         DEBUG ((
           DEBUG_INFO,
           "%a: PCIe INT%c GSI=%u\n",
