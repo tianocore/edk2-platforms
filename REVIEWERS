@@ -81,6 +81,9 @@
 /Platform/Sophgo/** @caiyiqing379 @dahogn @meng-cz @USER0FISH
 /Silicon/Sophgo/SG2042Pkg/** @caiyiqing379 @dahogn @meng-cz @USER0FISH
 
+# SpacemiT platforms
+/Platform/SpacemiT/** @gou-min
+
 # Qualcomm Platform
 /Silicon/Qualcomm/QualcommSiliconPkg/** @b49020 @ricardosalveti
 /Platform/Qualcomm/QualcommMinPlatformPkg/** @b49020 @ricardosalveti
