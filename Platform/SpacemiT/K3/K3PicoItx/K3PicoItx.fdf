@@ -1,0 +1,118 @@
+## @file
+# Firmware volume layout for the K3 Pico-ITX firmware.
+#
+# Copyright (c) 2026, SpacemiT Co., Ltd. All rights reserved.<BR>
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[FD.K3_PICO_ITX]
+BaseAddress   = 0x102000000
+Size          = 0x00300000
+ErasePolarity = 1
+BlockSize     = 0x1000
+NumBlocks     = 0x300
+
+0x00000000|0x00300000
+gUefiRiscVPlatformPkgTokenSpaceGuid.PcdRiscVDxeMemFvBase64|gUefiRiscVPlatformPkgTokenSpaceGuid.PcdRiscVDxeMemFvSize
+FV = FVMAIN_COMPACT
+
+[FV.DXEFV]
+BlockSize          = 0x1000
+FvAlignment        = 16
+ERASE_POLARITY     = 1
+MEMORY_MAPPED      = TRUE
+STICKY_WRITE       = TRUE
+LOCK_CAP           = TRUE
+LOCK_STATUS        = TRUE
+WRITE_DISABLED_CAP = TRUE
+WRITE_ENABLED_CAP  = TRUE
+WRITE_STATUS       = TRUE
+WRITE_LOCK_CAP     = TRUE
+WRITE_LOCK_STATUS  = TRUE
+READ_DISABLED_CAP  = TRUE
+READ_ENABLED_CAP   = TRUE
+READ_STATUS        = TRUE
+READ_LOCK_CAP      = TRUE
+READ_LOCK_STATUS   = TRUE
+
+APRIORI DXE {
+  INF  MdeModulePkg/Universal/DevicePathDxe/DevicePathDxe.inf
+  INF  MdeModulePkg/Universal/PCD/Dxe/Pcd.inf
+}
+
+#
+# RISC-V common DXE modules
+#
+!include Silicon/RISC-V/RiscV.fdf.inc
+
+[FV.FVMAIN_COMPACT]
+FvAlignment        = 16
+ERASE_POLARITY     = 1
+MEMORY_MAPPED      = TRUE
+STICKY_WRITE       = TRUE
+LOCK_CAP           = TRUE
+LOCK_STATUS        = TRUE
+WRITE_DISABLED_CAP = TRUE
+WRITE_ENABLED_CAP  = TRUE
+WRITE_STATUS       = TRUE
+WRITE_LOCK_CAP     = TRUE
+WRITE_LOCK_STATUS  = TRUE
+READ_DISABLED_CAP  = TRUE
+READ_ENABLED_CAP   = TRUE
+READ_STATUS        = TRUE
+READ_LOCK_CAP      = TRUE
+READ_LOCK_STATUS   = TRUE
+FvNameGuid         = 9FD64F10-B542-46DB-A4E8-E8EFD2AF6EE0
+
+INF UefiCpuPkg/SecCore/SecCoreNative.inf
+
+FILE FV_IMAGE = 012AF632-6603-4A19-AB3D-59EB9BEE7A6D {
+  SECTION GUIDED EE4E5898-3914-4259-9D6E-DC7BD79403CF PROCESSING_REQUIRED = TRUE {
+    SECTION FV_IMAGE = DXEFV
+  }
+}
+
+[Rule.Common.SEC]
+  FILE SEC = $(NAMED_GUID) RELOCS_STRIPPED {
+    PE32       PE32       Align=4K  $(INF_OUTPUT)/$(MODULE_NAME).efi
+    UI         STRING="$(MODULE_NAME)" Optional
+    VERSION    STRING="$(INF_VERSION)" Optional BUILD_NUM=$(BUILD_NUMBER)
+  }
+
+[Rule.Common.DXE_CORE]
+  FILE DXE_CORE = $(NAMED_GUID) {
+    PE32       PE32       Align=4K  $(INF_OUTPUT)/$(MODULE_NAME).efi
+    UI         STRING="$(MODULE_NAME)" Optional
+    VERSION    STRING="$(INF_VERSION)" Optional BUILD_NUM=$(BUILD_NUMBER)
+  }
+
+[Rule.Common.DXE_DRIVER]
+  FILE DRIVER = $(NAMED_GUID) {
+    DXE_DEPEX  DXE_DEPEX  Optional  $(INF_OUTPUT)/$(MODULE_NAME).depex
+    PE32       PE32       Align=4K  $(INF_OUTPUT)/$(MODULE_NAME).efi
+    UI         STRING="$(MODULE_NAME)" Optional
+    VERSION    STRING="$(INF_VERSION)" Optional BUILD_NUM=$(BUILD_NUMBER)
+  }
+
+[Rule.Common.DXE_RUNTIME_DRIVER]
+  FILE DRIVER = $(NAMED_GUID) {
+    DXE_DEPEX  DXE_DEPEX  Optional  $(INF_OUTPUT)/$(MODULE_NAME).depex
+    PE32       PE32       Align=4K  $(INF_OUTPUT)/$(MODULE_NAME).efi
+    UI         STRING="$(MODULE_NAME)" Optional
+    VERSION    STRING="$(INF_VERSION)" Optional BUILD_NUM=$(BUILD_NUMBER)
+  }
+
+[Rule.Common.UEFI_DRIVER]
+  FILE DRIVER = $(NAMED_GUID) {
+    DXE_DEPEX  DXE_DEPEX  Optional  $(INF_OUTPUT)/$(MODULE_NAME).depex
+    PE32       PE32       Align=4K  $(INF_OUTPUT)/$(MODULE_NAME).efi
+    UI         STRING="$(MODULE_NAME)" Optional
+    VERSION    STRING="$(INF_VERSION)" Optional BUILD_NUM=$(BUILD_NUMBER)
+  }
+
+[Rule.Common.UEFI_APPLICATION]
+  FILE APPLICATION = $(NAMED_GUID) {
+    PE32       PE32       Align=4K  $(INF_OUTPUT)/$(MODULE_NAME).efi
+    UI         STRING="$(MODULE_NAME)" Optional
+    VERSION    STRING="$(INF_VERSION)" Optional BUILD_NUM=$(BUILD_NUMBER)
+  }
