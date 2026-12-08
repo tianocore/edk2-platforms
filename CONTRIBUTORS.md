@@ -26,6 +26,7 @@ out-of-sync with CODEOWNERS and/or REVIEWERS over time and need an occasional re
 | Dhanush Ganesh         | dhanushg@qti.qualcomm.com        | [@dhanushg1197](https://github.com/dhanushg1197)       |
 | Duke Zhai              | duke.zhai@amd.com                | [@mingxzha](https://github.com/mingxzha)               |
 | Eric Xing              | eric.xing@amd.com                | [@exinghr](https://github.com/exinghr)                 |
+| Gou Min                | goumin@linux.spacemit.com        | [@gou-min](https://github.com/gou-min)                 |
 | Graeme Gregory         | graeme@xora.org.uk               |                                                        |
 | Igniculus Fu           | igniculus.fu@amd.com             | [@fhh200000](https://github.com/fhh200000)             |
 | Ilias Apalodimas       | ilias.apalodimas@linaro.org      | [@apalos](https://github.com/apalos)                   |
