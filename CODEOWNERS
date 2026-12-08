@@ -126,5 +126,8 @@
 /Platform/Sophgo/** @vlsunil
 /Silicon/Sophgo/SG2042Pkg/** @vlsunil
 
+# SpacemiT platforms
+/Platform/SpacemiT/** @vlsunil
+
 # StandAloneMMPkg for OP-TEE
 /Platform/StandaloneMm/PlatformStandaloneMmPkg/** @apalos @samimujawar
