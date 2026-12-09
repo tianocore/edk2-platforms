@@ -93,6 +93,23 @@ DtFrameworkSetBlobHandle (
   );
 
 /**
+  Retrieve the blob pointer registered for a blob ID.
+
+  @param[out]  Blob    Receives the pointer to the device tree blob
+                       registered via DtFrameworkSetBlobHandle().
+  @param[in]   BlobId  Slot index (0 .. DTB_MAX_BLOB_ID-1).
+
+  @retval  DTB_ERR_NOERROR  Blob pointer returned.
+  @retval  Other               Error code from DTFramework.
+**/
+INT32
+EFIAPI
+DtFrameworkGetBlobHandle (
+  OUT CONST VOID  **Blob,
+  IN  INT32       BlobId
+  );
+
+/**
   Obtain a node handle by full path string.
 
   @param[in,out]  Node  Pointer to the DTB_EXTN_NODE_HANDLE to populate.
@@ -173,6 +190,57 @@ DtFrameworkGetCacheOfSubnodes (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
   OUT DTB_EXTN_NODE_HANDLE  *Cache,
   IN  UINT32          Count
+  );
+
+/**
+  Copy a node handle.
+
+  @param[out]  Dst  Destination node handle.
+  @param[in]   Src  Source node handle.
+
+  @retval  DTB_ERR_NOERROR  Node handle copied.
+  @retval  Other               Error code from DTFramework.
+**/
+INT32
+EFIAPI
+DtFrameworkNodeCopy (
+  OUT DTB_EXTN_NODE_HANDLE  *Dst,
+  IN  DTB_EXTN_NODE_HANDLE  *Src
+  );
+
+/**
+  Compare two node handles.
+
+  @param[in]  NodeA  First node handle.
+  @param[in]  NodeB  Second node handle.
+
+  @retval  DTB_ERR_NOERROR          NodeA and NodeB refer to the same node.
+  @retval  -DTB_ERR_NODE_DIFFERENT  NodeA and NodeB refer to different nodes.
+  @retval  Other                    Error code from DTFramework.
+**/
+INT32
+EFIAPI
+DtFrameworkNodeCmp (
+  IN  DTB_EXTN_NODE_HANDLE  *NodeA,
+  IN  DTB_EXTN_NODE_HANDLE  *NodeB
+  );
+
+/**
+  Obtain the node handle referenced by a phandle value.
+
+  @param[in]   Node     Node handle within the blob that contains the phandle.
+  @param[in]   Phandle  Phandle value to resolve.
+  @param[out]  Pnode    Receives the handle of the node identified by @Phandle.
+
+  @retval  DTB_ERR_NOERROR  Node found and handle populated.
+  @retval  Other               Error code from DTFramework.
+**/
+INT32
+EFIAPI
+DtFrameworkGetPhandleNode (
+  IN  DTB_EXTN_NODE_HANDLE  *Node,
+  IN  UINT32                Phandle,
+  OUT DTB_EXTN_NODE_HANDLE  *Pnode
   );
 
 /**

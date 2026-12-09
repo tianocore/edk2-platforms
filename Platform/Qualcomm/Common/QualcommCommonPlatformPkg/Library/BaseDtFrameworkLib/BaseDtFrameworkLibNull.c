@@ -63,6 +63,29 @@ DtFrameworkSetBlobHandle (
 }
 
 /**
+  Blob handle lookup is not supported when DTFramework is absent.
+
+  @param[out]  Blob    Set to NULL when not NULL.
+  @param[in]   BlobId  Ignored.
+
+  @retval  -DTB_ERR_NOTSUPPORTED  Always.
+
+**/
+INT32
+EFIAPI
+DtFrameworkGetBlobHandle (
+  OUT CONST VOID  **Blob,
+  IN  INT32       BlobId
+  )
+{
+  if (Blob != NULL) {
+    *Blob = NULL;
+  }
+
+  return -DTB_ERR_NOTSUPPORTED;
+}
+
+/**
   Node handle lookup is not supported when DTFramework is absent.
 
   @param[in,out]  Node  Ignored.
@@ -158,6 +181,65 @@ DtFrameworkGetCacheOfSubnodes (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
   OUT DTB_EXTN_NODE_HANDLE  *Cache,
   IN  UINT32          Count
+  )
+{
+  return -DTB_ERR_NOTSUPPORTED;
+}
+
+/**
+  Node handle copy is not supported when DTFramework is absent.
+
+  @param[out]  Dst  Ignored.
+  @param[in]   Src  Ignored.
+
+  @retval  -DTB_ERR_NOTSUPPORTED  Always.
+
+**/
+INT32
+EFIAPI
+DtFrameworkNodeCopy (
+  OUT DTB_EXTN_NODE_HANDLE  *Dst,
+  IN  DTB_EXTN_NODE_HANDLE  *Src
+  )
+{
+  return -DTB_ERR_NOTSUPPORTED;
+}
+
+/**
+  Node handle comparison is not supported when DTFramework is absent.
+
+  @param[in]  NodeA  Ignored.
+  @param[in]  NodeB  Ignored.
+
+  @retval  -DTB_ERR_NOTSUPPORTED  Always.
+
+**/
+INT32
+EFIAPI
+DtFrameworkNodeCmp (
+  IN  DTB_EXTN_NODE_HANDLE  *NodeA,
+  IN  DTB_EXTN_NODE_HANDLE  *NodeB
+  )
+{
+  return -DTB_ERR_NOTSUPPORTED;
+}
+
+/**
+  Phandle lookup is not supported when DTFramework is absent.
+
+  @param[in]   Node     Ignored.
+  @param[in]   Phandle  Ignored.
+  @param[out]  Pnode    Ignored.
+
+  @retval  -DTB_ERR_NOTSUPPORTED  Always.
+
+**/
+INT32
+EFIAPI
+DtFrameworkGetPhandleNode (
+  IN  DTB_EXTN_NODE_HANDLE  *Node,
+  IN  UINT32                Phandle,
+  OUT DTB_EXTN_NODE_HANDLE  *Pnode
   )
 {
   return -DTB_ERR_NOTSUPPORTED;
