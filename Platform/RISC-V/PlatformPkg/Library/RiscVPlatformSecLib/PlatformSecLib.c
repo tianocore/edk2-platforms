@@ -91,7 +91,7 @@ VOID
 NORETURN
 SecPeilessStartup (
   IN UINT32  SizeOfRam,
-  IN UINT32  TempRamBase,
+  IN UINTN   TempRamBase,
   IN VOID    *BootFirmwareVolume
   )
 {
@@ -103,9 +103,9 @@ SecPeilessStartup (
 
   DEBUG ((
     DEBUG_INFO,
-    "%a(): TempRAM Base: 0x%x, TempRAM Size: 0x%x\n",
+    "%a(): TempRAM Base: 0x%lx, TempRAM Size: 0x%x\n",
     __func__,
-    TempRamBase,
+    (UINT64)TempRamBase,
     SizeOfRam
     ));
 
@@ -126,10 +126,10 @@ SecPeilessStartup (
 
   DEBUG ((
     DEBUG_INFO,
-    "%a() BFV Base: 0x%p, StackBase: 0x%x, StackSize: 0x%x\n",
+    "%a() BFV Base: 0x%p, StackBase: 0x%lx, StackSize: 0x%x\n",
     __func__,
     BootFirmwareVolume,
-    SecStackBase,
+    (UINT64)SecStackBase,
     SecStackSize
     ));
 
@@ -137,9 +137,9 @@ SecPeilessStartup (
   // Declare the temporary memory region
   //
   HobList = HobConstructor (
-              (VOID *)(UINTN)TempRamBase,
+              (VOID *)TempRamBase,
               SizeOfRam,
-              (VOID *)(UINTN)TempRamBase,
+              (VOID *)TempRamBase,
               (VOID *)SecStackBase
               );
   PrePeiSetHobList (HobList);
@@ -181,6 +181,15 @@ SecPeilessStartup (
   UNREACHABLE ();
 }
 
+//
+// SecStartup() in UefiCpuPkg takes a 32-bit temporary RAM base, so PEI boot
+// requires the temporary RAM to reside below 4 GiB.
+//
+STATIC_ASSERT (
+  !FixedPcdGetBool (PcdRiscVPeiBootEnable) || (FixedPcdGet64 (PcdTemporaryRamBase64) <= MAX_UINT32),
+  "PEI boot requires temporary RAM below 4 GiB"
+  );
+
 /**
   Entry point to the C language phase of SEC for this platform. After the SEC assembly
   code has initialized some temporary memory and set up the stack,
@@ -197,7 +206,7 @@ EFIAPI
 SecStartupPlatform (
   IN  UINTN   BootHartId,
   IN  VOID    *DeviceTreeAddress,
-  IN  UINT32  TempRamBase,
+  IN  UINTN   TempRamBase,
   IN  UINT32  TempRamSize
   )
 {
@@ -223,7 +232,7 @@ SecStartupPlatform (
   TempRamSize -= SEC_HANDOFF_DATA_RESERVE_SIZE;
 
   if (FixedPcdGetBool (PcdRiscVPeiBootEnable)) {
-    SecStartup (TempRamSize, TempRamBase, (VOID *)(UINTN)PcdGet64 (PcdRiscVDxeMemFvBase64));
+    SecStartup (TempRamSize, (UINT32)TempRamBase, (VOID *)(UINTN)PcdGet64 (PcdRiscVDxeMemFvBase64));
   } else {
     // Default PEIless booting
     SecPeilessStartup (TempRamSize, TempRamBase, (VOID *)(UINTN)PcdGet64 (PcdRiscVDxeMemFvBase64));
