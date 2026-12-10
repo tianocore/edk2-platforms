@@ -13,7 +13,9 @@
 #include <Uefi.h>
 #include <Library/PcdLib.h>
 
-#define ADDRESS_FORMAT_STRING  "0x%016lx"
+// Size of the longest formatted load address, including the null terminator.
+// A PE address is "0x<address>"; a TE address appends "-0x<TE stripped offset>".
+#define LOAD_ADDRESS_STR_SIZE  sizeof ("0xFFFFFFFFFFFFFFFF-0xFFFFFFFF")
 
 // DDR Buffer Configuration
 #define CMM_DDR_BASE       FixedPcdGet64 (PcdTrace32DdrBase)

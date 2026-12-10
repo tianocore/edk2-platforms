@@ -117,6 +117,9 @@ ENDDO 0
 
 FoundAddress:
 ; Extract address string (assuming fixed length or until next space/newline)
+; For a TE image the firmware emits "<TE header>-0x<StrippedSize - &TeHeaderSize>" so that
+; symbols load at the image base. Reading only the first 0x12 chars yields the
+; TE header address, which the TE branch below expects.
 &AddrStr=Data.STRingN(A:&AddrPos, 0x12) ; 0x + 16 hex chars
 &ImageBase=&AddrStr
 

@@ -551,6 +551,59 @@ GetPkgNameAndSymbolPath (
 }
 
 /**
+  Format the symbol load address of an image for a data.load.elf command.
+
+  For a PE image, the load address is the image address. For a TE image, the
+  image address is the TE header, and the symbols must be loaded at the TE
+  header minus the TE stripped offset (StrippedSize - sizeof (EFI_TE_IMAGE_HEADER)),
+  matching the PE/COFF loader's TE address adjustment. The TE stripped offset
+  is emitted as a TRACE32 expression suffix, so the address text still starts
+  with the TE header address, which CalculateEntryPoint.cmm uses to parse the
+  image header.
+
+  @param[in]   ImageContext  Pointer to the image context structure.
+  @param[out]  Buffer        Buffer that receives the null-terminated address text.
+  @param[in]   BufferSize    Size, in bytes, of Buffer.
+
+**/
+STATIC
+VOID
+FormatLoadAddress (
+  IN  PE_COFF_LOADER_IMAGE_CONTEXT  *ImageContext,
+  OUT CHAR8                         *Buffer,
+  IN  UINTN                         BufferSize
+  )
+{
+  EFI_TE_IMAGE_HEADER   *TeHdr;
+  EFI_PHYSICAL_ADDRESS  TeHeaderAddress;
+  UINT32                TeStrippedOffset;
+
+  TeHdr = (EFI_TE_IMAGE_HEADER *)(UINTN)ImageContext->ImageAddress;
+
+  if ((ImageContext->IsTeImage) &&
+      (ImageContext->ImageAddress != 0) &&
+      (TeHdr->Signature == EFI_TE_IMAGE_HEADER_SIGNATURE) &&
+      (TeHdr->StrippedSize > sizeof (EFI_TE_IMAGE_HEADER)))
+  {
+    TeHeaderAddress  = ImageContext->ImageAddress;
+    TeStrippedOffset = (UINT32)(TeHdr->StrippedSize - sizeof (EFI_TE_IMAGE_HEADER));
+
+    // "0x<TE header address>-0x<TE stripped offset>"
+    AsciiSPrint (
+      Buffer,
+      BufferSize,
+      "0x%016lx-0x%x",
+      TeHeaderAddress,
+      TeStrippedOffset
+      );
+    return;
+  }
+
+  // "0x<image address>"
+  AsciiSPrint (Buffer, BufferSize, "0x%016lx", ImageContext->ImageAddress);
+}
+
+/**
   Process image loading event and update the symbol loading debug script.
 
   If ImageContext is NULL, then return.
@@ -571,7 +624,7 @@ ProcessImageLoad (
   CHAR8   *PathBuf;
   CHAR8   *StopDriverName;
   CHAR8   *StopNameBuf;
-  UINT64  LoadAddr;
+  CHAR8   LoadAddr[LOAD_ADDRESS_STR_SIZE];
 
   if ((ImageContext == NULL) || (ImageContext->PdbPointer == NULL)) {
     return;
@@ -584,10 +637,11 @@ ProcessImageLoad (
 
   CmdBuf         = (CHAR8 *)DDR_PTR (SCRATCH_CMD_OFFSET);
   PathBuf        = (CHAR8 *)DDR_PTR (SCRATCH_PATH_OFFSET);
-  LoadAddr       = ImageContext->ImageAddress;
   ImagePathPtr   = ImageContext->PdbPointer;
   StopDriverName = (CHAR8 *)DDR_PTR (STOP_DRIVER_OFFSET);
   SymFilePath    = NULL;
+
+  FormatLoadAddress (ImageContext, LoadAddr, sizeof (LoadAddr));
 
   PkgName = GetPkgNameAndSymbolPath (ImagePathPtr, &SymFilePath);
 
@@ -600,8 +654,8 @@ ProcessImageLoad (
       "&Sf=\"%a\"\r\n"
       "if (os.file(\"&Sf\"))\r\n"
       "(\r\n"
-      "  data.load.elf \"&Sf\" " ADDRESS_FORMAT_STRING " /NoCODE /NoClear\r\n"
-                                                       ")\r\n",
+      "  data.load.elf \"&Sf\" %a /NoCODE /NoClear\r\n"
+      ")\r\n",
       PathBuf,
       LoadAddr
       );
@@ -613,7 +667,7 @@ ProcessImageLoad (
   AsciiSPrint (
     CmdBuf,
     SCRATCH_CMD_SIZE,
-    "data.load.elf \"&Sf\" " ADDRESS_FORMAT_STRING,
+    "data.load.elf \"&Sf\" %a",
     LoadAddr
     );
   if (CmmScriptContainsStr (CmdBuf, AsciiStrLen (CmdBuf))) {
@@ -627,8 +681,8 @@ ProcessImageLoad (
     "&Sf=\"&%aObj/%a\"\r\n"
     "if (os.file(\"&Sf\"))\r\n"
     "(\r\n"
-    "  data.load.elf \"&Sf\" " ADDRESS_FORMAT_STRING " /nocode /noclear\r\n"
-                                                     ")\r\n",
+    "  data.load.elf \"&Sf\" %a /nocode /noclear\r\n"
+    ")\r\n",
     PkgName,
     SymFilePath,
     LoadAddr
