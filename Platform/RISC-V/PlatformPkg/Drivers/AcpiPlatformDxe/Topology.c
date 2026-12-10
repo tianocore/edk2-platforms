@@ -7,7 +7,7 @@
     - timebase-frequency read directly
     - ISA string, Zicbom/Zicboz, MMU type
     - UART base, size, IRQ
-    - RISC-V IOMMU base, size, IRQs
+    - RISC-V IOMMU base, size, IRQs, PCI requester ID mappings
     - TPM 2.0 (TIS/MMIO) base, size
     - PCIe apertures via PciHostBridgeLib (not re-parsed from FDT)
 
@@ -155,6 +155,164 @@ IsaHasExtension (
   return FALSE;
 }
 
+/**
+  Read PCI requester ID mappings from the PCI host bridge's FDT iommu-map.
+
+  The RISC-V IOMMU binding uses one argument cell, so each iommu-map entry
+  consists of RID base, IOMMU phandle, destination ID base, and number of IDs.
+
+**/
+STATIC
+EFI_STATUS
+ReadPcieIdMappings (
+  IN  FDT_CLIENT_PROTOCOL    *FdtClient,
+  OUT PCIE_IOMMU_ID_MAPPING  **IdMappings,
+  OUT UINTN                  *NumberOfMappings
+  )
+{
+  EFI_STATUS             Status;
+  INT32                  IommuNode;
+  INT32                  PcieNode;
+  CONST VOID             *Prop;
+  CONST VOID             *MapProp;
+  UINT32                 PropSize;
+  UINT32                 MapSize;
+  UINT32                 IommuPhandle;
+  UINT32                 IommuCells;
+  UINT32                 IdMask;
+  UINTN                  EntryCount;
+  UINTN                  Index;
+  PCIE_IOMMU_ID_MAPPING  *Mappings;
+
+  *IdMappings       = NULL;
+  *NumberOfMappings = 0;
+  Mappings          = NULL;
+
+  Status = FdtClient->FindCompatibleNode (FdtClient, "riscv,iommu", &IommuNode);
+  if (EFI_ERROR (Status)) {
+    return EFI_NOT_FOUND;
+  }
+
+  Status = FdtClient->GetNodeProperty (FdtClient, IommuNode, "phandle", &Prop, &PropSize);
+  if (EFI_ERROR (Status)) {
+    Status = FdtClient->GetNodeProperty (FdtClient, IommuNode, "linux,phandle", &Prop, &PropSize);
+  }
+
+  if (EFI_ERROR (Status) || (PropSize != sizeof (UINT32))) {
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  IommuPhandle = Fdt32ToCpu (ReadUnaligned32 (Prop));
+  Status       = FdtClient->GetNodeProperty (FdtClient, IommuNode, "#iommu-cells", &Prop, &PropSize);
+  if (EFI_ERROR (Status) || (PropSize != sizeof (UINT32))) {
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  IommuCells = Fdt32ToCpu (ReadUnaligned32 (Prop));
+  if (IommuCells != 1) {
+    return EFI_UNSUPPORTED;
+  }
+
+  Status = FdtClient->FindCompatibleNode (FdtClient, "pci-host-ecam-generic", &PcieNode);
+  if (EFI_ERROR (Status)) {
+    Status = FdtClient->FindCompatibleNode (FdtClient, "pci-host-cam-generic", &PcieNode);
+  }
+
+  if (EFI_ERROR (Status)) {
+    return EFI_NOT_FOUND;
+  }
+
+  Status = FdtClient->GetNodeProperty (FdtClient, PcieNode, "iommu-map", &MapProp, &MapSize);
+  if (Status == EFI_NOT_FOUND) {
+    return EFI_SUCCESS;
+  }
+
+  if (EFI_ERROR (Status) || (MapSize == 0) || ((MapSize % (4 * sizeof (UINT32))) != 0)) {
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  IdMask = MAX_UINT32;
+  Status = FdtClient->GetNodeProperty (FdtClient, PcieNode, "iommu-map-mask", &Prop, &PropSize);
+  if (!EFI_ERROR (Status)) {
+    if (PropSize != sizeof (UINT32)) {
+      return EFI_PROTOCOL_ERROR;
+    }
+
+    IdMask = Fdt32ToCpu (ReadUnaligned32 (Prop));
+    if ((IdMask != MAX_UINT32) && (IdMask != 0x0000FFFF)) {
+      DEBUG ((DEBUG_ERROR, "%a: Unsupported PCI iommu-map-mask 0x%x\n", __func__, IdMask));
+      return EFI_UNSUPPORTED;
+    }
+  } else if (Status != EFI_NOT_FOUND) {
+    return Status;
+  }
+
+  EntryCount = MapSize / (4 * sizeof (UINT32));
+  Mappings   = AllocateZeroPool (EntryCount * sizeof (*Mappings));
+  if (Mappings == NULL) {
+    return EFI_OUT_OF_RESOURCES;
+  }
+
+  for (Index = 0; Index < EntryCount; Index++) {
+    CONST UINT8  *Entry;
+    UINT32       SourceIdBase;
+    UINT32       MapPhandle;
+    UINT32       DestinationDeviceIdBase;
+    UINT32       NumberOfIds;
+    UINTN        PriorIndex;
+
+    Entry                   = (CONST UINT8 *)MapProp + (Index * 4 * sizeof (UINT32));
+    SourceIdBase            = Fdt32ToCpu (ReadUnaligned32 (Entry));
+    MapPhandle              = Fdt32ToCpu (ReadUnaligned32 (Entry + sizeof (UINT32)));
+    DestinationDeviceIdBase = Fdt32ToCpu (ReadUnaligned32 (Entry + (2 * sizeof (UINT32))));
+    NumberOfIds             = Fdt32ToCpu (ReadUnaligned32 (Entry + (3 * sizeof (UINT32))));
+
+    if (MapPhandle != IommuPhandle) {
+      DEBUG ((DEBUG_ERROR, "%a: PCI iommu-map references unsupported IOMMU phandle 0x%x\n", __func__, MapPhandle));
+      Status = EFI_UNSUPPORTED;
+      goto Error;
+    }
+
+    if ((NumberOfIds == 0) ||
+        (SourceIdBase > 0xFFFF) ||
+        (NumberOfIds > (0x10000 - SourceIdBase)) ||
+        ((SourceIdBase & IdMask) != SourceIdBase) ||
+        ((UINT64)DestinationDeviceIdBase + NumberOfIds - 1 > MAX_UINT32))
+    {
+      DEBUG ((DEBUG_ERROR, "%a: Invalid PCI iommu-map range at entry %u\n", __func__, (UINT32)Index));
+      Status = EFI_PROTOCOL_ERROR;
+      goto Error;
+    }
+
+    for (PriorIndex = 0; PriorIndex < Index; PriorIndex++) {
+      UINT64  ThisEnd;
+      UINT64  PriorEnd;
+
+      ThisEnd  = (UINT64)SourceIdBase + NumberOfIds;
+      PriorEnd = (UINT64)Mappings[PriorIndex].SourceIdBase + Mappings[PriorIndex].NumberOfIds;
+      if (((UINT64)SourceIdBase < PriorEnd) &&
+          ((UINT64)Mappings[PriorIndex].SourceIdBase < ThisEnd))
+      {
+        DEBUG ((DEBUG_ERROR, "%a: Overlapping PCI iommu-map ranges\n", __func__));
+        Status = EFI_PROTOCOL_ERROR;
+        goto Error;
+      }
+    }
+
+    Mappings[Index].SourceIdBase            = SourceIdBase;
+    Mappings[Index].NumberOfIds             = NumberOfIds;
+    Mappings[Index].DestinationDeviceIdBase = DestinationDeviceIdBase;
+  }
+
+  *IdMappings       = Mappings;
+  *NumberOfMappings = EntryCount;
+  return EFI_SUCCESS;
+
+Error:
+  FreePool (Mappings);
+  return Status;
+}
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -162,7 +320,8 @@ IsaHasExtension (
 /**
   Discover the platform topology from the Flattened Device Tree.
 
-  @param[out]  Topo  Receives the discovered topology.
+  @param[out]  Topo  Receives the discovered topology. The caller must free
+                    PcieIommuMappings after the table builders have finished.
 
   @retval EFI_SUCCESS           Topology populated successfully.
   @retval EFI_NOT_FOUND         FDT_CLIENT_PROTOCOL not available.
@@ -906,6 +1065,18 @@ NextCpu:
   } else {
     DEBUG ((DEBUG_ERROR, "%a: No PCIe FDT node\n", __func__));
     return EFI_PROTOCOL_ERROR;
+  }
+
+  if ((Topo->IommuBase != 0) && (Topo->PcieEcamBase != 0)) {
+    Status = ReadPcieIdMappings (
+               FdtClient,
+               &Topo->PcieIommuMappings,
+               &Topo->PcieIommuMappingCount
+               );
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "%a: Failed to read PCIe IOMMU mappings: %r\n", __func__, Status));
+      return Status;
+    }
   }
 
   return EFI_SUCCESS;
