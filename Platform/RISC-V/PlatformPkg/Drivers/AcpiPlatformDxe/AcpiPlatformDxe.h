@@ -12,6 +12,10 @@
               CMO node         (type 1)
               MMU node         (type 2)
               Hart Info node   (type 0xFFFF) per hart
+    RIMT  - RISC-V IO Mapping Table
+              IOMMU node         (type RimtNodeIommu)
+              PCIe RC node       (type RimtNodePcieRc)
+                ID mapping nodes (type RimtNodeIdMapping) per PCI requester ID
     SPCR  - Serial Port Console Redirection Table
     TPM2  - Trusted Computing Platform 2 Table (TCG ACPI Spec)
     DSDT  - Differentiated System Description Table
@@ -66,74 +70,82 @@ typedef struct {
 // ---------------------------------------------------------------------------
 
 typedef struct {
+  UINT32    SourceIdBase;
+  UINT32    NumberOfIds;
+  UINT32    DestinationDeviceIdBase;
+} PCIE_IOMMU_ID_MAPPING;
+
+typedef struct {
   //
   // CPU / hart topology
   //
-  UINTN            NumHarts;                        ///< Total hart count
-  UINT64           HartIds[RISCV_MAX_HARTS];        ///< Hart IDs (arch_id)
-  UINT32           SocketId[RISCV_MAX_HARTS];       ///< NUMA socket per hart
-  UINT32           LocalCpuId[RISCV_MAX_HARTS];     ///< Hart index within socket
-  UINT32           NumSockets;                      ///< Number of NUMA sockets
-  UINT32           HartsPerSocket[RISCV_MAX_HARTS]; ///< Hart count per socket
+  UINTN                    NumHarts;                        ///< Total hart count
+  UINT64                   HartIds[RISCV_MAX_HARTS];        ///< Hart IDs (arch_id)
+  UINT32                   SocketId[RISCV_MAX_HARTS];       ///< NUMA socket per hart
+  UINT32                   LocalCpuId[RISCV_MAX_HARTS];     ///< Hart index within socket
+  UINT32                   NumSockets;                      ///< Number of NUMA sockets
+  UINT32                   HartsPerSocket[RISCV_MAX_HARTS]; ///< Hart count per socket
 
   //
   // ISA / extension capabilities
   //
-  UINT64           TimebaseFrequency;            ///< cpus timebase-frequency
-  CHAR8            IsaString[1024];              ///< ISA string from first hart
-  BOOLEAN          HasZicbom;                    ///< Zicbom present
-  BOOLEAN          HasZicboz;                    ///< Zicboz present
-  UINT32           CbomBlockSize;                ///< log2 of CBOM block size
-  UINT32           CbozBlockSize;                ///< log2 of CBOZ block size
-  UINT8            MmuType;                      ///< 0=Sv39,1=Sv48,2=Sv57, 0xFF=no MMU
+  UINT64                   TimebaseFrequency;    ///< cpus timebase-frequency
+  CHAR8                    IsaString[1024];      ///< ISA string from first hart
+  BOOLEAN                  HasZicbom;            ///< Zicbom present
+  BOOLEAN                  HasZicboz;            ///< Zicboz present
+  UINT32                   CbomBlockSize;        ///< log2 of CBOM block size
+  UINT32                   CbozBlockSize;        ///< log2 of CBOZ block size
+  UINT8                    MmuType;              ///< 0=Sv39,1=Sv48,2=Sv57, 0xFF=no MMU
 
   //
   // Interrupt architecture
   //
-  UINT32           AiaGuests;                    ///< IMSIC guest count
-  UINT64           ImsicBase;                    ///< S-mode IMSIC base (FDT reg)
-  UINT64           ImsicSize;                    ///< S-mode IMSIC size (FDT reg)
-  UINT64           ImsicGroupMaxSize;            ///< Per-socket IMSIC stride
-  UINT32           ImsicGroupShift;              ///< riscv,group-index-shift
-  UINT32           ImsicNumIds;                  ///< riscv,num-ids (supervisor)
-  INTC_RESOURCE    Intc[RISCV_MAX_SOCKETS];      ///< Per-socket APLIC
+  UINT32                   AiaGuests;               ///< IMSIC guest count
+  UINT64                   ImsicBase;               ///< S-mode IMSIC base (FDT reg)
+  UINT64                   ImsicSize;               ///< S-mode IMSIC size (FDT reg)
+  UINT64                   ImsicGroupMaxSize;       ///< Per-socket IMSIC stride
+  UINT32                   ImsicGroupShift;         ///< riscv,group-index-shift
+  UINT32                   ImsicNumIds;             ///< riscv,num-ids (supervisor)
+  INTC_RESOURCE            Intc[RISCV_MAX_SOCKETS]; ///< Per-socket APLIC
 
   //
   // UART
   //
-  UINT64           UartBase;                     ///< UART MMIO base
-  UINT64           UartSize;                     ///< UART MMIO size
-  UINT32           UartIrq;                      ///< UART GSI
+  UINT64                   UartBase;             ///< UART MMIO base
+  UINT64                   UartSize;             ///< UART MMIO size
+  UINT32                   UartIrq;              ///< UART GSI
 
   //
   // IOMMU
   //
-  UINT64           IommuBase;                    ///< IOMMU MMIO base
-  UINT64           IommuSize;                    ///< IOMMU MMIO size
-  UINT32           IommuIrqBase;                 ///< First IOMMU IRQ from FDT
-  UINT32           IommuNumIrqs;                 ///< Number of IOMMU IRQs from FDT
+  UINT64                   IommuBase;            ///< IOMMU MMIO base
+  UINT64                   IommuSize;            ///< IOMMU MMIO size
+  UINT32                   IommuIrqBase;         ///< First IOMMU IRQ from FDT
+  UINT32                   IommuNumIrqs;         ///< Number of IOMMU IRQs from FDT
 
   //
   // TPM 2.0 (TIS/MMIO)
   //
-  UINT64           TpmBase;                      ///< TPM MMIO base
-  UINT64           TpmSize;                      ///< TPM MMIO size (0 = absent)
+  UINT64                   TpmBase;              ///< TPM MMIO base
+  UINT64                   TpmSize;              ///< TPM MMIO size (0 = absent)
 
   //
   // PCIe host bridge (only one supported)
   //
-  UINT64           PcieEcamBase;                ///< ECAM base  (= PcdPciExpressBaseAddress)
-  UINT64           PcieEcamSize;                ///< ECAM size  (= (Bus.Limit+1) << 20)
-  UINT64           PcieIoBase;                  ///< PCI I/O aperture base  (PCI-side; 0 = absent)
-  UINT64           PcieIoSize;                  ///< PCI I/O aperture size
-  UINT64           PcieIoTranslation;           ///< CPU address = PCI address + Translation
-  UINT64           PcieMmio32Base;              ///< 32-bit MMIO aperture base  (0 = absent)
-  UINT64           PcieMmio32Size;              ///< 32-bit MMIO aperture size
-  UINT64           PcieMmio64Base;              ///< 64-bit MMIO aperture base  (0 = absent)
-  UINT64           PcieMmio64Size;              ///< 64-bit MMIO aperture size
-  UINT32           PcieBusMin;                  ///< First bus number
-  UINT32           PcieBusMax;                  ///< Last bus number
-  UINT32           PcieLinkGsi[4];              ///< GSIs for INTx lines INTA..INTD (from FDT interrupt-map)
+  UINT64                   PcieEcamBase;          ///< ECAM base  (= PcdPciExpressBaseAddress)
+  UINT64                   PcieEcamSize;          ///< ECAM size  (= (Bus.Limit+1) << 20)
+  UINT64                   PcieIoBase;            ///< PCI I/O aperture base  (PCI-side; 0 = absent)
+  UINT64                   PcieIoSize;            ///< PCI I/O aperture size
+  UINT64                   PcieIoTranslation;     ///< CPU address = PCI address + Translation
+  UINT64                   PcieMmio32Base;        ///< 32-bit MMIO aperture base  (0 = absent)
+  UINT64                   PcieMmio32Size;        ///< 32-bit MMIO aperture size
+  UINT64                   PcieMmio64Base;        ///< 64-bit MMIO aperture base  (0 = absent)
+  UINT64                   PcieMmio64Size;        ///< 64-bit MMIO aperture size
+  UINT32                   PcieBusMin;            ///< First bus number
+  UINT32                   PcieBusMax;            ///< Last bus number
+  UINT32                   PcieLinkGsi[4];        ///< GSIs for INTx lines INTA..INTD (from FDT interrupt-map)
+  PCIE_IOMMU_ID_MAPPING    *PcieIommuMappings;    ///< Allocated PCI requester ID mappings
+  UINTN                    PcieIommuMappingCount; ///< Number of PCI requester ID mappings
 } PLATFORM_TOPOLOGY;
 
 // ---------------------------------------------------------------------------

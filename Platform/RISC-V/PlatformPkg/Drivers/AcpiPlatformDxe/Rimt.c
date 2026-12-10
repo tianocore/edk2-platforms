@@ -2,11 +2,10 @@
   RIMT table builder for the RISC-V ACPI driver.
 
   Layout emitted:
-    [0]  EFI_ACPI_6_6_RIMT_STRUCTURE              (table header)
-    [1]  EFI_ACPI_6_6_RIMT_IOMMU_NODE_STRUCTURE   (IOMMU node, RimtNodeIommu)
-    [2]  EFI_ACPI_6_6_RIMT_PLATFORM_DEVICE_NODE_STRUCTURE
-         + NUL-terminated ACPI path string
-         + EFI_ACPI_6_6_RIMT_ID_MAPPING_STRUCTURE (Platform Device node)
+    [0]  EFI_ACPI_6_6_RIMT_STRUCTURE (table header)
+    [1]  EFI_ACPI_6_6_RIMT_IOMMU_NODE_STRUCTURE
+    [2]  EFI_ACPI_6_6_RIMT_PCIE_ROOT_COMPLEX_NODE_STRUCTURE
+         + EFI_ACPI_6_6_RIMT_ID_MAPPING_STRUCTURE entries
 
   Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
 
@@ -17,24 +16,14 @@
 
 #include <IndustryStandard/RiscVIoMappingTable.h>
 
-//
-// Full ACPI namespace path of the IOMMU platform device.
-// The DSDT declares Device ("IMU0") under Scope ("\_SB"), so the full path
-// produced by acpi_get_name(ACPI_FULL_PATHNAME) is "\_SB_.IMU0" (ACPI pads
-// 4-character names with trailing underscores).
-//
-#define RIMT_IOMMU_ACPI_PATH      "\\_SB_.IMU0"
-#define RIMT_IOMMU_ACPI_PATH_LEN  (AsciiStrLen ("\\_SB_.IMU0") + 1)
+#define RIMT_IOMMU_HARDWARE_ID  "RSCV0004"
 
 /**
-  Build and install the RISC-V IO Mapping Table (RIMT). Only one IOMMU supported for now.
+  Build and install the RISC-V IO Mapping Table (RIMT). This platform
+  currently supports one IOMMU and one PCIe root complex.
 
-  The RIMT is required whenever a RISC-V IOMMU platform device is present.
-
-  This function emits a minimal RIMT containing:
-    - One IOMMU node           (RimtNodeIommu)    BaseAddress = Topo->IommuBase
-    - One Platform Device node (RimtNodePlatform) DeviceObjectName =
-      RIMT_IOMMU_ACPI_PATH, one ID mapping pointing to the IOMMU node
+  This function emits the IOMMU node and the PCIe root complex node, with
+  requester ID mappings copied from the PCI host bridge's FDT iommu-map.
 
   @param[in]  AcpiTable  The ACPI table protocol.
   @param[in]  Topo       Platform topology.
@@ -50,14 +39,17 @@ InstallRimt (
   IN PLATFORM_TOPOLOGY        *Topo
   )
 {
-  EFI_STATUS  Status;
-  UINTN       TableKey;
-  UINTN       TableSize;
-  UINT8       *Buffer;
-  UINT8       *Ptr;
-  UINT32      IommuNodeOffset;
-  UINTN       IommuNodeSize;
-  UINTN       PlatNodeSize;
+  EFI_STATUS                   Status;
+  UINTN                        TableKey;
+  UINTN                        TableSize;
+  UINT8                        *Buffer;
+  UINT8                        *Ptr;
+  UINT32                       IommuNodeOffset;
+  UINTN                        IommuNodeSize;
+  UINTN                        PcieNodeSize;
+  UINTN                        MappingCount;
+  UINTN                        MappingIndex;
+  CONST PCIE_IOMMU_ID_MAPPING  *Mappings;
 
   //
   // Skip if no IOMMU was discovered in the FDT.
@@ -67,28 +59,27 @@ InstallRimt (
     return EFI_SUCCESS;
   }
 
-  //
-  // Compute the size of each node.
-  //
-  // IOMMU node: EFI_ACPI_6_6_RIMT_IOMMU_NODE_STRUCTURE already includes the
-  //             node header.  No interrupt wires on a platform IOMMU.
-  //
-  // Platform Device node: EFI_ACPI_6_6_RIMT_PLATFORM_DEVICE_NODE_STRUCTURE
-  //             already includes the node header.  DeviceObjectName is a
-  //             flexible array member, so we add RIMT_IOMMU_ACPI_PATH_LEN
-  //             bytes for the NUL-terminated path string, then one
-  //             EFI_ACPI_6_6_RIMT_ID_MAPPING_STRUCTURE for the single
-  //             mapping to the IOMMU node.
-  //
+  if (Topo->PcieEcamBase == 0) {
+    DEBUG ((DEBUG_ERROR, "%a: IOMMU present without a supported PCIe root complex\n", __func__));
+    return EFI_UNSUPPORTED;
+  }
+
+  Mappings     = Topo->PcieIommuMappings;
+  MappingCount = Topo->PcieIommuMappingCount;
+  if (MappingCount > ((MAX_UINT16 - sizeof (EFI_ACPI_6_6_RIMT_PCIE_ROOT_COMPLEX_NODE_STRUCTURE)) /
+                      sizeof (EFI_ACPI_6_6_RIMT_ID_MAPPING_STRUCTURE)))
+  {
+    return EFI_UNSUPPORTED;
+  }
+
   IommuNodeSize = sizeof (EFI_ACPI_6_6_RIMT_IOMMU_NODE_STRUCTURE);
-  PlatNodeSize  = sizeof (EFI_ACPI_6_6_RIMT_PLATFORM_DEVICE_NODE_STRUCTURE)
-                  + RIMT_IOMMU_ACPI_PATH_LEN
-                  + sizeof (EFI_ACPI_6_6_RIMT_ID_MAPPING_STRUCTURE);
+  PcieNodeSize  = sizeof (EFI_ACPI_6_6_RIMT_PCIE_ROOT_COMPLEX_NODE_STRUCTURE)
+                  + MappingCount * sizeof (EFI_ACPI_6_6_RIMT_ID_MAPPING_STRUCTURE);
 
   //
   // EFI_ACPI_6_6_RIMT_STRUCTURE already includes the standard ACPI header.
   //
-  TableSize = sizeof (EFI_ACPI_6_6_RIMT_STRUCTURE) + IommuNodeSize + PlatNodeSize;
+  TableSize = sizeof (EFI_ACPI_6_6_RIMT_STRUCTURE) + IommuNodeSize + PcieNodeSize;
 
   Buffer = AllocateZeroPool (TableSize);
   if (Buffer == NULL) {
@@ -111,7 +102,7 @@ InstallRimt (
     Hdr->Header.OemRevision = 0x00000001;
     CopyMem ((VOID *)&Hdr->Header.CreatorId, ACPI_CREATOR_ID, sizeof (Hdr->Header.CreatorId));
     Hdr->Header.CreatorRevision = ACPI_CREATOR_REVISION;
-    Hdr->NumberOfRimtNodes      = 2;  // IOMMU node + Platform Device node
+    Hdr->NumberOfRimtNodes      = 2;  // IOMMU node + PCIe root complex node
     Hdr->OffsetToRimtNodeArray  = sizeof (EFI_ACPI_6_6_RIMT_STRUCTURE);
     Hdr->Reserved               = 0;
     Ptr                        += sizeof (EFI_ACPI_6_6_RIMT_STRUCTURE);
@@ -125,12 +116,12 @@ InstallRimt (
     EFI_ACPI_6_6_RIMT_IOMMU_NODE_STRUCTURE  *Node =
       (EFI_ACPI_6_6_RIMT_IOMMU_NODE_STRUCTURE *)Ptr;
 
-    Node->Header.Type              = (UINT8)RimtNodeIommu;
-    Node->Header.Revision          = EFI_ACPI_6_6_RIMT_IOMMU_NODE_STRUCTURE_VERSION;
-    Node->Header.Length            = (UINT16)IommuNodeSize;
-    Node->Header.Reserved          = 0;
-    Node->Header.Id                = 0;
-    Node->HardwareId               = 0;
+    Node->Header.Type     = (UINT8)RimtNodeIommu;
+    Node->Header.Revision = EFI_ACPI_6_6_RIMT_IOMMU_NODE_STRUCTURE_VERSION;
+    Node->Header.Length   = (UINT16)IommuNodeSize;
+    Node->Header.Reserved = 0;
+    Node->Header.Id       = 0;
+    CopyMem (&Node->HardwareId, RIMT_IOMMU_HARDWARE_ID, sizeof (Node->HardwareId));
     Node->BaseAddress              = Topo->IommuBase;
     Node->Flags                    = 0;
     Node->ProximityDomain          = 0;
@@ -142,52 +133,33 @@ InstallRimt (
   }
 
   //
-  // Platform Device node (EFI_ACPI_6_6_RIMT_PLATFORM_DEVICE_NODE_STRUCTURE,
-  // type RimtNodePlatform) for the IOMMU ACPI device "\_SB_.IMU0".
-  //
-  // IdMappingArrayOffset is relative to the start of this node.
-  // The ID mapping immediately follows the fixed node header + path string.
-  //
+  // PCIe Root Complex node; its mappings point to the IOMMU node above.
   {
-    EFI_ACPI_6_6_RIMT_PLATFORM_DEVICE_NODE_STRUCTURE  *Node =
-      (EFI_ACPI_6_6_RIMT_PLATFORM_DEVICE_NODE_STRUCTURE *)Ptr;
+    EFI_ACPI_6_6_RIMT_PCIE_ROOT_COMPLEX_NODE_STRUCTURE  *Node =
+      (EFI_ACPI_6_6_RIMT_PCIE_ROOT_COMPLEX_NODE_STRUCTURE *)Ptr;
     EFI_ACPI_6_6_RIMT_ID_MAPPING_STRUCTURE  *Map;
 
-    Node->Header.Type     = (UINT8)RimtNodePlatform;
-    Node->Header.Revision = EFI_ACPI_6_6_RIMT_PLATFORM_DEVICE_NODE_STRUCTURE_VERSION;
-    Node->Header.Length   = (UINT16)PlatNodeSize;
-    Node->Header.Reserved = 0;
-    Node->Header.Id       = 1;
-    //
-    // IdMappingArrayOffset: offset from the start of this node to the first
-    // ID mapping.  The path string occupies the bytes immediately after the
-    // fixed structure (which contains a zero-length DeviceObjectName[]).
-    //
-    Node->IdMappingArrayOffset = (UINT16)(
-                                          sizeof (EFI_ACPI_6_6_RIMT_PLATFORM_DEVICE_NODE_STRUCTURE)
-                                          + RIMT_IOMMU_ACPI_PATH_LEN
-                                          );
-    Node->NumberOfIdMappings = 1;
-    AsciiStrCpyS (
-      (CHAR8 *)Node->DeviceObjectName,
-      RIMT_IOMMU_ACPI_PATH_LEN,
-      RIMT_IOMMU_ACPI_PATH
-      );
-    Ptr += sizeof (EFI_ACPI_6_6_RIMT_PLATFORM_DEVICE_NODE_STRUCTURE)
-           + RIMT_IOMMU_ACPI_PATH_LEN;
+    Node->Header.Type          = (UINT8)RimtNodePcieRc;
+    Node->Header.Revision      = EFI_ACPI_6_6_RIMT_PCIE_ROOT_COMPLEX_NODE_STRUCTURE_VERSION;
+    Node->Header.Length        = (UINT16)PcieNodeSize;
+    Node->Header.Reserved      = 0;
+    Node->Header.Id            = 1;
+    Node->Flags                = 0;
+    Node->PcieSegmentNumber    = 0;
+    Node->IdMappingArrayOffset = (MappingCount == 0) ? 0 :
+                                 (UINT16)sizeof (EFI_ACPI_6_6_RIMT_PCIE_ROOT_COMPLEX_NODE_STRUCTURE);
+    Node->NumberOfIdMappings = (UINT16)MappingCount;
 
-    //
-    // Single ID mapping: all IDs from this device map to the IOMMU node.
-    // DestinationIommuOffset is the byte offset from the table start to
-    // the destination IOMMU node.
-    //
-    Map                          = (EFI_ACPI_6_6_RIMT_ID_MAPPING_STRUCTURE *)Ptr;
-    Map->SourceIdBase            = 0;
-    Map->NumberOfIDs             = 0xFFFFFFFF;
-    Map->DestinationDeviceIdBase = 0;
-    Map->DestinationIommuOffset  = IommuNodeOffset;
-    Map->Flags                   = 0;
-    Ptr                         += sizeof (EFI_ACPI_6_6_RIMT_ID_MAPPING_STRUCTURE);
+    Ptr += sizeof (EFI_ACPI_6_6_RIMT_PCIE_ROOT_COMPLEX_NODE_STRUCTURE);
+    for (MappingIndex = 0; MappingIndex < MappingCount; MappingIndex++) {
+      Map                          = (EFI_ACPI_6_6_RIMT_ID_MAPPING_STRUCTURE *)Ptr;
+      Map->SourceIdBase            = Mappings[MappingIndex].SourceIdBase;
+      Map->NumberOfIDs             = Mappings[MappingIndex].NumberOfIds;
+      Map->DestinationDeviceIdBase = Mappings[MappingIndex].DestinationDeviceIdBase;
+      Map->DestinationIommuOffset  = IommuNodeOffset;
+      Map->Flags                   = 0;
+      Ptr                         += sizeof (EFI_ACPI_6_6_RIMT_ID_MAPPING_STRUCTURE);
+    }
   }
 
   AcpiTableChecksum (Buffer, TableSize);
@@ -203,9 +175,10 @@ InstallRimt (
   } else {
     DEBUG ((
       DEBUG_INFO,
-      "%a: RIMT installed (IommuBase=0x%lx)\n",
+      "%a: RIMT installed (IommuBase=0x%lx, PCIe mappings=%u)\n",
       __func__,
-      Topo->IommuBase
+      Topo->IommuBase,
+      (UINT32)MappingCount
       ));
   }
 
