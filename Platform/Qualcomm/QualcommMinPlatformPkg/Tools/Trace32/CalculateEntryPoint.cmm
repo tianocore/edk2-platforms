@@ -30,6 +30,7 @@ LOCAL &Magic
 LOCAL &EntryPointRva
 LOCAL &EntryPoint
 LOCAL &StrippedSize
+LOCAL &TeHeaderSize
 LOCAL &Found
 LOCAL &DataLoadElfPatternStr
 LOCAL &ByteVal
@@ -52,6 +53,9 @@ IF "&DebugScriptMetaDataBufferAddress"==""
 ; If the header struct grows, update &HeaderSize here to match HEADER_SIZE in the C code.
 &HeaderSize=0x10
 &ScriptStart=&DebugScriptMetaDataBufferAddress+(&HeaderOffset+&HeaderSize)
+
+; &TeHeaderSize = sizeof(EFI_TE_IMAGE_HEADER) = 40 bytes (0x28)
+&TeHeaderSize=0x28
 
 ; Read script length from header (Offset 8 in header structure)
 ; Header is at HEADER_OFFSET=0x48; WriteOffset field is at +0x8 within the header
@@ -130,7 +134,9 @@ IF &Sig==0x5A56 ; 'VZ' -> TE Image
    PRINT "Detected TE Image"
    &StrippedSize=Data.Short(A:&ImageBase+0x6)
    &EntryPointRva=Data.Long(A:&ImageBase+0x8)
-   &EntryPoint=&ImageBase+&EntryPointRva-&StrippedSize
+   ; Map the TE RVA using StrippedSize - &TeHeaderSize.
+   ; This matches the PE/COFF loader's TE image address adjustment.
+   &EntryPoint=&ImageBase+&EntryPointRva+&TeHeaderSize-&StrippedSize
 )
 ELSE IF &Sig==0x5A4D ; 'MZ' -> PE Image
 (
