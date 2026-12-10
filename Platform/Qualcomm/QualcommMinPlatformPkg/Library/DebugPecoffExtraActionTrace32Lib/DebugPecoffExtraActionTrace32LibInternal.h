@@ -21,8 +21,62 @@
 #define CMM_DDR_BASE       FixedPcdGet64 (PcdTrace32DdrBase)
 #define CMM_DDR_SIZE       FixedPcdGet64 (PcdTrace32DdrSize)
 #define CMM_MAGIC          0x314D4D43U     /* 'CMM1' */
+#define CMM_VERSION        1
 #define CMM_FLAG_OVERFLOW  BIT0            /* Script buffer overflowed */
 #define SCRIPT_INIT_STR    "local &Sf\r\n\r\n"
+
+/**
+  CMM command that maps a package source root to a TRACE32 variable.
+  Also used on its own to check whether the mapping is already in the script.
+
+  Arguments: PkgRootPath, PkgName.
+**/
+#define CMM_TRANSLATE_FMT  "y.spath.translate \"%a\" \"&%a\""
+
+/**
+  Start of a CMM data.load.elf command, without its options.
+  Also used on its own to check whether a module is already in the script.
+
+  Arguments: LoadAddr.
+**/
+#define CMM_LOAD_FMT  "data.load.elf \"&Sf\" %a"
+
+/**
+  CMM block that declares a package's globals and its source translation.
+
+  Arguments: PkgName x4, PkgRootPath, PkgName x5, BuildOutPath.
+**/
+#define CMM_TRANSLATE_BLOCK_FMT \
+  "\r\nglobal &%a\r\n" \
+  "global &%aBinToSrcRelPath\r\n" \
+  "if (\"&%aBinToSrcRelPath\"==\"\")\r\n(\r\n  &%aBinToSrcRelPath=\".\"\r\n)\r\n" \
+  CMM_TRANSLATE_FMT "\r\n" \
+  "global &%aObj\r\n" \
+  "&%aObj=\"&%a/&%aBinToSrcRelPath/%a\"\r\n"
+
+/**
+  CMM block that loads symbols from an absolute path if the file exists.
+
+  Arguments: SymbolPath, LoadAddr.
+**/
+#define CMM_ABSOLUTE_LOAD_FMT \
+  "&Sf=\"%a\"\r\n" \
+  "if (os.file(\"&Sf\"))\r\n" \
+  "(\r\n" \
+  "  " CMM_LOAD_FMT " /NoCODE /NoClear\r\n" \
+  ")\r\n"
+
+/**
+  CMM block that loads symbols from a package-relative path if the file exists.
+
+  Arguments: PkgName, SymFilePath, LoadAddr.
+**/
+#define CMM_PACKAGE_LOAD_FMT \
+  "&Sf=\"&%aObj/%a\"\r\n" \
+  "if (os.file(\"&Sf\"))\r\n" \
+  "(\r\n" \
+  "  " CMM_LOAD_FMT " /nocode /noclear\r\n" \
+  ")\r\n"
 
 /* ============================================================
    Memory Layout - Firmware Buffer
