@@ -126,6 +126,29 @@ DtFrameworkSetBlobHandle (
 }
 
 /**
+  Retrieve the blob pointer registered for a blob ID.
+
+  Thin wrapper around dtb_extn_get_blob_handle().
+  See DtFrameworkLib.h for full parameter and return value documentation.
+
+  @param[out]  Blob    Receives the pointer to the device tree blob.
+  @param[in]   BlobId  Slot index.
+
+  @retval  DTB_ERR_NOERROR  Blob pointer returned.
+  @retval  Other               Error code from DTFramework.
+
+**/
+INT32
+EFIAPI
+DtFrameworkGetBlobHandle (
+  OUT CONST VOID  **Blob,
+  IN  INT32       BlobId
+  )
+{
+  return dtb_extn_get_blob_handle (Blob, BlobId);
+}
+
+/**
   Get an FDT node handle by path name.
 
   Thin wrapper around dtb_extn_get_node_handle().
@@ -245,6 +268,78 @@ DtFrameworkGetCacheOfSubnodes (
   )
 {
   return dtb_extn_get_cache_of_subnodes ((dtb_extn_node_handle *)Node, (dtb_extn_node_handle *)Cache, Count);
+}
+
+/**
+  Copy a node handle.
+
+  Thin wrapper around dtb_extn_node_copy().
+  See DtFrameworkLib.h for full parameter and return value documentation.
+
+  @param[out]  Dst  Destination node handle.
+  @param[in]   Src  Source node handle.
+
+  @retval  DTB_ERR_NOERROR  Node handle copied.
+  @retval  Other               Error code from DTFramework.
+
+**/
+INT32
+EFIAPI
+DtFrameworkNodeCopy (
+  OUT DTB_EXTN_NODE_HANDLE  *Dst,
+  IN  DTB_EXTN_NODE_HANDLE  *Src
+  )
+{
+  return dtb_extn_node_copy ((dtb_extn_node_handle *)Dst, (dtb_extn_node_handle *)Src);
+}
+
+/**
+  Compare two node handles.
+
+  Thin wrapper around dtb_extn_node_cmp().
+  See DtFrameworkLib.h for full parameter and return value documentation.
+
+  @param[in]  NodeA  First node handle.
+  @param[in]  NodeB  Second node handle.
+
+  @retval  DTB_ERR_NOERROR          NodeA and NodeB refer to the same node.
+  @retval  -DTB_ERR_NODE_DIFFERENT  NodeA and NodeB refer to different nodes.
+  @retval  Other                    Error code from DTFramework.
+
+**/
+INT32
+EFIAPI
+DtFrameworkNodeCmp (
+  IN  DTB_EXTN_NODE_HANDLE  *NodeA,
+  IN  DTB_EXTN_NODE_HANDLE  *NodeB
+  )
+{
+  return dtb_extn_node_cmp ((dtb_extn_node_handle *)NodeA, (dtb_extn_node_handle *)NodeB);
+}
+
+/**
+  Obtain the node handle referenced by a phandle value.
+
+  Thin wrapper around dtb_extn_get_phandle_node().
+  See DtFrameworkLib.h for full parameter and return value documentation.
+
+  @param[in]   Node     Node handle within the blob that contains the phandle.
+  @param[in]   Phandle  Phandle value to resolve.
+  @param[out]  Pnode    Receives the handle of the node identified by Phandle.
+
+  @retval  DTB_ERR_NOERROR  Node found and handle populated.
+  @retval  Other               Error code from DTFramework.
+
+**/
+INT32
+EFIAPI
+DtFrameworkGetPhandleNode (
+  IN  DTB_EXTN_NODE_HANDLE  *Node,
+  IN  UINT32                Phandle,
+  OUT DTB_EXTN_NODE_HANDLE  *Pnode
+  )
+{
+  return dtb_extn_get_phandle_node ((dtb_extn_node_handle *)Node, Phandle, (dtb_extn_node_handle *)Pnode);
 }
 
 /**
