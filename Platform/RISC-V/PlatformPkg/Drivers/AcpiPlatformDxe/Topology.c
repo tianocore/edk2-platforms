@@ -7,7 +7,7 @@
     - timebase-frequency read directly
     - ISA string, Zicbom/Zicboz, MMU type
     - UART base, size, IRQ
-    - RISC-V IOMMU base, size, IRQs
+    - RISC-V IOMMU base, size, IRQs, PCI requester ID mappings
     - TPM 2.0 (TIS/MMIO) base, size
     - PCIe apertures via PciHostBridgeLib (not re-parsed from FDT)
 
@@ -25,30 +25,6 @@
 // ---------------------------------------------------------------------------
 // Internal helpers
 // ---------------------------------------------------------------------------
-
-/**
-  Read a big-endian UINT32 from a raw FDT property byte stream at Offset.
-**/
-STATIC
-UINT32
-FdtReadU32Be (
-  IN CONST VOID  *Data
-  )
-{
-  return SwapBytes32 (*(CONST UINT32 *)Data);
-}
-
-/**
-  Read a big-endian UINT64 from a raw FDT property byte stream at Offset.
-**/
-STATIC
-UINT64
-FdtReadU64Be (
-  IN CONST VOID  *Data
-  )
-{
-  return SwapBytes64 (*(CONST UINT64 *)Data);
-}
 
 /**
   Read a (address-cells, size-cells) register pair from a FDT "reg" property.
@@ -89,8 +65,8 @@ FdtReadReg (
   }
 
   P     = (CONST UINT8 *)Prop + EntryIndex * EntrySize;
-  *Base = ((UINT64)FdtReadU32Be (P) << 32) | FdtReadU32Be (P + 4);
-  *Size = ((UINT64)FdtReadU32Be (P + 8) << 32) | FdtReadU32Be (P + 12);
+  *Base = ((UINT64)Fdt32ToCpu (ReadUnaligned32 (P)) << 32) | Fdt32ToCpu (ReadUnaligned32 (P + 4));
+  *Size = ((UINT64)Fdt32ToCpu (ReadUnaligned32 (P + 8)) << 32) | Fdt32ToCpu (ReadUnaligned32 (P + 12));
   return EFI_SUCCESS;
 }
 
@@ -129,7 +105,7 @@ FdtReadFirstIrq (
       return EFI_NOT_FOUND;
     }
 
-    *Irq = FdtReadU32Be (P + 4);
+    *Irq = Fdt32ToCpu (ReadUnaligned32 (P + 4));
   } else {
     //
     // interrupts: [irq(4)] ...
@@ -138,7 +114,7 @@ FdtReadFirstIrq (
       return EFI_NOT_FOUND;
     }
 
-    *Irq = FdtReadU32Be (P);
+    *Irq = Fdt32ToCpu (ReadUnaligned32 (P));
   }
 
   return EFI_SUCCESS;
@@ -179,6 +155,164 @@ IsaHasExtension (
   return FALSE;
 }
 
+/**
+  Read PCI requester ID mappings from the PCI host bridge's FDT iommu-map.
+
+  The RISC-V IOMMU binding uses one argument cell, so each iommu-map entry
+  consists of RID base, IOMMU phandle, destination ID base, and number of IDs.
+
+**/
+STATIC
+EFI_STATUS
+ReadPcieIdMappings (
+  IN  FDT_CLIENT_PROTOCOL    *FdtClient,
+  OUT PCIE_IOMMU_ID_MAPPING  **IdMappings,
+  OUT UINTN                  *NumberOfMappings
+  )
+{
+  EFI_STATUS             Status;
+  INT32                  IommuNode;
+  INT32                  PcieNode;
+  CONST VOID             *Prop;
+  CONST VOID             *MapProp;
+  UINT32                 PropSize;
+  UINT32                 MapSize;
+  UINT32                 IommuPhandle;
+  UINT32                 IommuCells;
+  UINT32                 IdMask;
+  UINTN                  EntryCount;
+  UINTN                  Index;
+  PCIE_IOMMU_ID_MAPPING  *Mappings;
+
+  *IdMappings       = NULL;
+  *NumberOfMappings = 0;
+  Mappings          = NULL;
+
+  Status = FdtClient->FindCompatibleNode (FdtClient, "riscv,iommu", &IommuNode);
+  if (EFI_ERROR (Status)) {
+    return EFI_NOT_FOUND;
+  }
+
+  Status = FdtClient->GetNodeProperty (FdtClient, IommuNode, "phandle", &Prop, &PropSize);
+  if (EFI_ERROR (Status)) {
+    Status = FdtClient->GetNodeProperty (FdtClient, IommuNode, "linux,phandle", &Prop, &PropSize);
+  }
+
+  if (EFI_ERROR (Status) || (PropSize != sizeof (UINT32))) {
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  IommuPhandle = Fdt32ToCpu (ReadUnaligned32 (Prop));
+  Status       = FdtClient->GetNodeProperty (FdtClient, IommuNode, "#iommu-cells", &Prop, &PropSize);
+  if (EFI_ERROR (Status) || (PropSize != sizeof (UINT32))) {
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  IommuCells = Fdt32ToCpu (ReadUnaligned32 (Prop));
+  if (IommuCells != 1) {
+    return EFI_UNSUPPORTED;
+  }
+
+  Status = FdtClient->FindCompatibleNode (FdtClient, "pci-host-ecam-generic", &PcieNode);
+  if (EFI_ERROR (Status)) {
+    Status = FdtClient->FindCompatibleNode (FdtClient, "pci-host-cam-generic", &PcieNode);
+  }
+
+  if (EFI_ERROR (Status)) {
+    return EFI_NOT_FOUND;
+  }
+
+  Status = FdtClient->GetNodeProperty (FdtClient, PcieNode, "iommu-map", &MapProp, &MapSize);
+  if (Status == EFI_NOT_FOUND) {
+    return EFI_SUCCESS;
+  }
+
+  if (EFI_ERROR (Status) || (MapSize == 0) || ((MapSize % (4 * sizeof (UINT32))) != 0)) {
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  IdMask = MAX_UINT32;
+  Status = FdtClient->GetNodeProperty (FdtClient, PcieNode, "iommu-map-mask", &Prop, &PropSize);
+  if (!EFI_ERROR (Status)) {
+    if (PropSize != sizeof (UINT32)) {
+      return EFI_PROTOCOL_ERROR;
+    }
+
+    IdMask = Fdt32ToCpu (ReadUnaligned32 (Prop));
+    if ((IdMask != MAX_UINT32) && (IdMask != 0x0000FFFF)) {
+      DEBUG ((DEBUG_ERROR, "%a: Unsupported PCI iommu-map-mask 0x%x\n", __func__, IdMask));
+      return EFI_UNSUPPORTED;
+    }
+  } else if (Status != EFI_NOT_FOUND) {
+    return Status;
+  }
+
+  EntryCount = MapSize / (4 * sizeof (UINT32));
+  Mappings   = AllocateZeroPool (EntryCount * sizeof (*Mappings));
+  if (Mappings == NULL) {
+    return EFI_OUT_OF_RESOURCES;
+  }
+
+  for (Index = 0; Index < EntryCount; Index++) {
+    CONST UINT8  *Entry;
+    UINT32       SourceIdBase;
+    UINT32       MapPhandle;
+    UINT32       DestinationDeviceIdBase;
+    UINT32       NumberOfIds;
+    UINTN        PriorIndex;
+
+    Entry                   = (CONST UINT8 *)MapProp + (Index * 4 * sizeof (UINT32));
+    SourceIdBase            = Fdt32ToCpu (ReadUnaligned32 (Entry));
+    MapPhandle              = Fdt32ToCpu (ReadUnaligned32 (Entry + sizeof (UINT32)));
+    DestinationDeviceIdBase = Fdt32ToCpu (ReadUnaligned32 (Entry + (2 * sizeof (UINT32))));
+    NumberOfIds             = Fdt32ToCpu (ReadUnaligned32 (Entry + (3 * sizeof (UINT32))));
+
+    if (MapPhandle != IommuPhandle) {
+      DEBUG ((DEBUG_ERROR, "%a: PCI iommu-map references unsupported IOMMU phandle 0x%x\n", __func__, MapPhandle));
+      Status = EFI_UNSUPPORTED;
+      goto Error;
+    }
+
+    if ((NumberOfIds == 0) ||
+        (SourceIdBase > 0xFFFF) ||
+        (NumberOfIds > (0x10000 - SourceIdBase)) ||
+        ((SourceIdBase & IdMask) != SourceIdBase) ||
+        ((UINT64)DestinationDeviceIdBase + NumberOfIds - 1 > MAX_UINT32))
+    {
+      DEBUG ((DEBUG_ERROR, "%a: Invalid PCI iommu-map range at entry %u\n", __func__, (UINT32)Index));
+      Status = EFI_PROTOCOL_ERROR;
+      goto Error;
+    }
+
+    for (PriorIndex = 0; PriorIndex < Index; PriorIndex++) {
+      UINT64  ThisEnd;
+      UINT64  PriorEnd;
+
+      ThisEnd  = (UINT64)SourceIdBase + NumberOfIds;
+      PriorEnd = (UINT64)Mappings[PriorIndex].SourceIdBase + Mappings[PriorIndex].NumberOfIds;
+      if (((UINT64)SourceIdBase < PriorEnd) &&
+          ((UINT64)Mappings[PriorIndex].SourceIdBase < ThisEnd))
+      {
+        DEBUG ((DEBUG_ERROR, "%a: Overlapping PCI iommu-map ranges\n", __func__));
+        Status = EFI_PROTOCOL_ERROR;
+        goto Error;
+      }
+    }
+
+    Mappings[Index].SourceIdBase            = SourceIdBase;
+    Mappings[Index].NumberOfIds             = NumberOfIds;
+    Mappings[Index].DestinationDeviceIdBase = DestinationDeviceIdBase;
+  }
+
+  *IdMappings       = Mappings;
+  *NumberOfMappings = EntryCount;
+  return EFI_SUCCESS;
+
+Error:
+  FreePool (Mappings);
+  return Status;
+}
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -186,7 +320,8 @@ IsaHasExtension (
 /**
   Discover the platform topology from the Flattened Device Tree.
 
-  @param[out]  Topo  Receives the discovered topology.
+  @param[out]  Topo  Receives the discovered topology. The caller must free
+                    PcieIommuMappings after the table builders have finished.
 
   @retval EFI_SUCCESS           Topology populated successfully.
   @retval EFI_NOT_FOUND         FDT_CLIENT_PROTOCOL not available.
@@ -281,9 +416,9 @@ DiscoverPlatformTopology (
     }
 
     if (PropSize == sizeof (UINT32)) {
-      HartId = FdtReadU32Be (Prop);
+      HartId = Fdt32ToCpu (ReadUnaligned32 (Prop));
     } else if (PropSize == sizeof (UINT64)) {
-      HartId = FdtReadU64Be (Prop);
+      HartId = Fdt64ToCpu (ReadUnaligned64 (Prop));
     } else {
       goto NextCpu;
     }
@@ -299,7 +434,7 @@ DiscoverPlatformTopology (
                             &PropSize
                             );
     if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
-      SocketId = FdtReadU32Be (Prop);
+      SocketId = Fdt32ToCpu (ReadUnaligned32 (Prop));
     }
 
     if (SocketId >= Topo->NumSockets) {
@@ -342,7 +477,7 @@ DiscoverPlatformTopology (
                                      &PropSize
                                      );
       if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
-        UINT32  Bs = FdtReadU32Be (Prop);
+        UINT32  Bs = Fdt32ToCpu (ReadUnaligned32 (Prop));
         Topo->CbomBlockSize = (Bs > 0) ? (UINT32)HighBitSet32 (Bs) : 0;
       }
 
@@ -354,7 +489,7 @@ DiscoverPlatformTopology (
                             &PropSize
                             );
       if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
-        UINT32  Bs = FdtReadU32Be (Prop);
+        UINT32  Bs = Fdt32ToCpu (ReadUnaligned32 (Prop));
         Topo->CbozBlockSize = (Bs > 0) ? (UINT32)HighBitSet32 (Bs) : 0;
       }
 
@@ -424,7 +559,7 @@ NextCpu:
                         )
            ) && (IeSize >= 8))
     {
-      IrqType = FdtReadU32Be ((CONST UINT8 *)IeProp + 4);
+      IrqType = Fdt32ToCpu (ReadUnaligned32 ((CONST UINT8 *)IeProp + 4));
     }
 
     if (IrqType == RISCV_IRQ_S_EXT) {
@@ -463,7 +598,7 @@ NextCpu:
                           &PropSize
                           );
     if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
-      Topo->ImsicNumIds = FdtReadU32Be (Prop);
+      Topo->ImsicNumIds = Fdt32ToCpu (ReadUnaligned32 (Prop));
     } else {
       DEBUG ((DEBUG_ERROR, "%a: riscv,num-ids missing\n", __func__));
       return EFI_PROTOCOL_ERROR;
@@ -482,7 +617,7 @@ NextCpu:
     if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
       UINT32  GuestIndexBits;
 
-      GuestIndexBits = FdtReadU32Be (Prop);
+      GuestIndexBits = Fdt32ToCpu (ReadUnaligned32 (Prop));
 
       if (GuestIndexBits >= 32) {
         Topo->AiaGuests = MAX_UINT32;
@@ -508,7 +643,7 @@ NextCpu:
                           &PropSize
                           );
     if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
-      Topo->ImsicGroupShift = FdtReadU32Be (Prop);
+      Topo->ImsicGroupShift = Fdt32ToCpu (ReadUnaligned32 (Prop));
     } else if (Topo->NumSockets > 1) {
       DEBUG ((DEBUG_ERROR, "%a: riscv,group-index-shift missing for multi-socket\n", __func__));
       return EFI_PROTOCOL_ERROR;
@@ -607,7 +742,7 @@ NextCpu:
                                   &PropSize
                                   );
         if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
-          NumSources = FdtReadU32Be (Prop);
+          NumSources = Fdt32ToCpu (ReadUnaligned32 (Prop));
         }
 
         //
@@ -785,9 +920,9 @@ NextCpu:
     if (!EFI_ERROR (Status)) {
       ASSERT (RegSize == 8 || RegSize == 16);
       if (RegSize == 8) {
-        Topo->TpmSize = FdtReadU32Be ((UINT8 *)RegProp + 4);
+        Topo->TpmSize = Fdt32ToCpu (ReadUnaligned32 ((CONST UINT8 *)RegProp + 4));
       } else if (RegSize == 16) {
-        Topo->TpmSize = FdtReadU64Be ((UINT8 *)RegProp + 8);
+        Topo->TpmSize = Fdt64ToCpu (ReadUnaligned64 ((CONST UINT8 *)RegProp + 8));
       }
 
       //
@@ -914,7 +1049,7 @@ NextCpu:
         //
         // Cell [5]: parent interrupt (GSI).
         //
-        Topo->PcieLinkGsi[Pin - 1] = FdtReadU32Be (Map + Offset + 5 * sizeof (UINT32));
+        Topo->PcieLinkGsi[Pin - 1] = Fdt32ToCpu (ReadUnaligned32 (Map + Offset + 5 * sizeof (UINT32)));
         DEBUG ((
           DEBUG_INFO,
           "%a: PCIe INT%c GSI=%u\n",
@@ -930,6 +1065,18 @@ NextCpu:
   } else {
     DEBUG ((DEBUG_ERROR, "%a: No PCIe FDT node\n", __func__));
     return EFI_PROTOCOL_ERROR;
+  }
+
+  if ((Topo->IommuBase != 0) && (Topo->PcieEcamBase != 0)) {
+    Status = ReadPcieIdMappings (
+               FdtClient,
+               &Topo->PcieIommuMappings,
+               &Topo->PcieIommuMappingCount
+               );
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "%a: Failed to read PCIe IOMMU mappings: %r\n", __func__, Status));
+      return Status;
+    }
   }
 
   return EFI_SUCCESS;

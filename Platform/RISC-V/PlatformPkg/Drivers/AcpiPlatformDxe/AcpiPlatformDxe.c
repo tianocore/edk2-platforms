@@ -73,7 +73,7 @@ AcpiPlatformDxeEntryPoint (
   Status = InstallFadt (AcpiTable, &Topo);
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_ERROR, "%a: InstallFadt failed: %r\n", __func__, Status));
-    return Status;
+    goto Exit;
   }
 
   //
@@ -82,7 +82,7 @@ AcpiPlatformDxeEntryPoint (
   Status = InstallMadt (AcpiTable, &Topo);
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_ERROR, "%a: InstallMadt failed: %r\n", __func__, Status));
-    return Status;
+    goto Exit;
   }
 
   //
@@ -91,7 +91,7 @@ AcpiPlatformDxeEntryPoint (
   Status = InstallRhct (AcpiTable, &Topo);
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_ERROR, "%a: InstallRhct failed: %r\n", __func__, Status));
-    return Status;
+    goto Exit;
   }
 
   //
@@ -100,7 +100,7 @@ AcpiPlatformDxeEntryPoint (
   Status = InstallSpcr (AcpiTable, &Topo);
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_ERROR, "%a: InstallSpcr failed: %r\n", __func__, Status));
-    return Status;
+    goto Exit;
   }
 
   //
@@ -109,7 +109,7 @@ AcpiPlatformDxeEntryPoint (
   Status = InstallMcfg (AcpiTable, &Topo);
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_ERROR, "%a: InstallMcfg failed: %r\n", __func__, Status));
-    return Status;
+    goto Exit;
   }
 
   //
@@ -118,7 +118,7 @@ AcpiPlatformDxeEntryPoint (
   Status = InstallRimt (AcpiTable, &Topo);
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_ERROR, "%a: InstallRimt failed: %r\n", __func__, Status));
-    return Status;
+    goto Exit;
   }
 
   //
@@ -128,7 +128,7 @@ AcpiPlatformDxeEntryPoint (
   Status = InstallTpm2 (AcpiTable, &Topo);
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_ERROR, "%a: InstallTpm2 failed: %r\n", __func__, Status));
-    return Status;
+    goto Exit;
   }
 
   //
@@ -137,9 +137,16 @@ AcpiPlatformDxeEntryPoint (
   Status = InstallDsdt (AcpiTable, &Topo);
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_ERROR, "%a: InstallDsdt failed: %r\n", __func__, Status));
-    return Status;
+    goto Exit;
   }
 
   DEBUG ((DEBUG_INFO, "%a: All ACPI tables installed successfully\n", __func__));
-  return EFI_SUCCESS;
+  Status = EFI_SUCCESS;
+
+Exit:
+  if (Topo.PcieIommuMappings != NULL) {
+    FreePool (Topo.PcieIommuMappings);
+  }
+
+  return Status;
 }
