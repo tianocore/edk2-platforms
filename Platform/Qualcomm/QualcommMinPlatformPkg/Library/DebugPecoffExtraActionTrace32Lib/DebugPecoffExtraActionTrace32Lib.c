@@ -16,13 +16,12 @@
     - Pdb  - Program Database debug symbol file
 **/
 
-#include <PiDxe.h>
+#include <Uefi.h>
 #include <Library/ArmLib.h>
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/CacheMaintenanceLib.h>
 #include <Library/DebugLib.h>
-#include <Library/MemoryAllocationLib.h>
 #include <Library/PeCoffExtraActionLib.h>
 #include <Library/PeCoffLib.h>
 #include <Library/PrintLib.h>
