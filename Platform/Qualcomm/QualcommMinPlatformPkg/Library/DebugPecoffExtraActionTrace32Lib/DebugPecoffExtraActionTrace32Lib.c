@@ -29,8 +29,10 @@
 #include "DebugPecoffExtraActionTrace32LibInternal.h"
 
 /**
-  Dummy function to serve as a breakpoint target for the debugger.
-  The debugger sets a breakpoint here to catch when a specific driver loads.
+  Breakpoint target for the debugger when the stop-driver module loads.
+
+  Spins while TRACE32 holds the trap flag at ASCII "TF", so the debugger can
+  stop here; TRACE32 clears the flag to release the CPU.
 **/
 VOID
 NOINLINE
@@ -685,6 +687,165 @@ FormatLoadAddress (
 }
 
 /**
+  Append a load command that uses the absolute symbol file path.
+
+  Used when the symbol path does not follow the Build layout.
+
+  @param[in]  SymbolPath  Symbol file path of the image.
+  @param[in]  LoadAddr    Load address string from FormatLoadAddress().
+
+  @retval EFI_SUCCESS           The load command was appended.
+  @retval EFI_BUFFER_TOO_SMALL  The command does not fit in the command
+                                scratch buffer.
+  @retval EFI_OUT_OF_RESOURCES  The script buffer is full.
+
+**/
+STATIC
+EFI_STATUS
+AppendAbsolutePathLoad (
+  IN CONST CHAR8  *SymbolPath,
+  IN CONST CHAR8  *LoadAddr
+  )
+{
+  EFI_STATUS  Status;
+  CHAR8       *CmdBuf;
+
+  CmdBuf = (CHAR8 *)DDR_PTR (SCRATCH_CMD_OFFSET);
+
+  Status = CmmFormat (
+             CmdBuf,
+             SCRATCH_CMD_SIZE,
+             CMM_ABSOLUTE_LOAD_FMT,
+             SymbolPath,
+             LoadAddr
+             );
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  Status = CmmAppend (CmdBuf, AsciiStrLen (CmdBuf));
+  return Status;
+}
+
+/**
+  Append a load command that uses the package-relative symbol file path.
+
+  Skips the append if a load command for the same address is already in
+  the script.
+
+  @param[in]  PkgName      Package name from GetPkgNameAndSymbolPath().
+  @param[in]  SymFilePath  Symbol file path relative to the package build
+                           output directory.
+  @param[in]  LoadAddr     Load address string from FormatLoadAddress().
+
+  @retval EFI_SUCCESS           The load command was appended, or is already
+                                present.
+  @retval EFI_BUFFER_TOO_SMALL  The command does not fit in the command
+                                scratch buffer.
+  @retval EFI_OUT_OF_RESOURCES  The script buffer is full.
+
+**/
+STATIC
+EFI_STATUS
+AppendPackageLoad (
+  IN CONST CHAR8  *PkgName,
+  IN CONST CHAR8  *SymFilePath,
+  IN CONST CHAR8  *LoadAddr
+  )
+{
+  EFI_STATUS  Status;
+  CHAR8       *CmdBuf;
+
+  CmdBuf = (CHAR8 *)DDR_PTR (SCRATCH_CMD_OFFSET);
+
+  // Dedup check: skip if this module is already in the script
+  Status = CmmFormat (
+             CmdBuf,
+             SCRATCH_CMD_SIZE,
+             CMM_LOAD_FMT,
+             LoadAddr
+             );
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  if (CmmScriptContainsStr (CmdBuf, AsciiStrLen (CmdBuf))) {
+    return EFI_SUCCESS;
+  }
+
+  Status = CmmFormat (
+             CmdBuf,
+             SCRATCH_CMD_SIZE,
+             CMM_PACKAGE_LOAD_FMT,
+             PkgName,
+             SymFilePath,
+             LoadAddr
+             );
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  Status = CmmAppend (CmdBuf, AsciiStrLen (CmdBuf));
+  return Status;
+}
+
+/**
+  Stop in BreakPointFunction() if the image matches the stop-driver name.
+
+  TRACE32 writes the stop-driver name into DDR before boot. Both strings
+  are copied into scratch buffers and lowercased, so the comparison is
+  case-insensitive and the originals in DDR are not modified.
+
+  @param[in]  SymbolPath  Symbol file path of the image.
+
+  @retval EFI_SUCCESS           No stop-driver name is set, or the check
+                                was done.
+  @retval EFI_BUFFER_TOO_SMALL  SymbolPath does not fit in the command
+                                scratch buffer.
+
+**/
+STATIC
+EFI_STATUS
+BreakIfStopDriver (
+  IN CONST CHAR8  *SymbolPath
+  )
+{
+  EFI_STATUS  Status;
+  CHAR8       *StopDriverName;
+  CHAR8       *StopNameBuf;
+  CHAR8       *PathBuf;
+
+  StopDriverName = (CHAR8 *)DDR_PTR (STOP_DRIVER_OFFSET);
+  if (StopDriverName[0] == 0) {
+    return EFI_SUCCESS;
+  }
+
+  // Copy at most STOP_DRIVER_SIZE-1 chars to guarantee null termination even
+  // if TRACE32 filled all 64 bytes of StopDriverName without a null terminator.
+  StopNameBuf = (CHAR8 *)DDR_PTR (SCRATCH_PKG_OFFSET);
+  Status      = AsciiStrnCpyS (StopNameBuf, SCRATCH_PKG_SIZE, StopDriverName, STOP_DRIVER_SIZE - 1);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  AsciiToLower (StopNameBuf);
+
+  PathBuf = (CHAR8 *)DDR_PTR (SCRATCH_CMD_OFFSET);
+  Status  = AsciiStrCpyS (PathBuf, SCRATCH_CMD_SIZE, SymbolPath);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  AsciiToLower (PathBuf);
+
+  if (AsciiStrStr (PathBuf, StopNameBuf) != NULL) {
+    BreakPointFunction ();
+  }
+
+  return EFI_SUCCESS;
+}
+
+/**
   Process image loading event and update the symbol loading debug script.
 
   @param[in]  ImageContext  Pointer to the image context structure that describes the
@@ -706,12 +867,8 @@ ProcessImageLoad (
 {
   EFI_STATUS  Status;
   CHAR8       *ImagePathPtr;
-  CHAR8       *SymFilePath;
   CHAR8       *PkgName;
-  CHAR8       *CmdBuf;
-  CHAR8       *PathBuf;
-  CHAR8       *StopDriverName;
-  CHAR8       *StopNameBuf;
+  CHAR8       *SymFilePath;
   CHAR8       LoadAddr[LOAD_ADDRESS_STR_SIZE];
 
   if (ImageContext == NULL) {
@@ -728,103 +885,26 @@ ProcessImageLoad (
   // Clear package name scratch buffer (used as null-terminated string)
   ZeroMem (DDR_PTR (SCRATCH_PKG_OFFSET), SCRATCH_PKG_SIZE);
 
-  CmdBuf         = (CHAR8 *)DDR_PTR (SCRATCH_CMD_OFFSET);
-  PathBuf        = (CHAR8 *)DDR_PTR (SCRATCH_PATH_OFFSET);
-  ImagePathPtr   = ImageContext->PdbPointer;
-  StopDriverName = (CHAR8 *)DDR_PTR (STOP_DRIVER_OFFSET);
-  PkgName        = NULL;
-  SymFilePath    = NULL;
+  ImagePathPtr = ImageContext->PdbPointer;
+  PkgName      = NULL;
+  SymFilePath  = NULL;
 
   FormatLoadAddress (ImageContext, LoadAddr, sizeof (LoadAddr));
 
   Status = GetPkgNameAndSymbolPath (ImagePathPtr, &PkgName, &SymFilePath);
-
   if ((Status == EFI_NOT_FOUND) || (Status == EFI_UNSUPPORTED)) {
-    // Fallback: path does not follow the Build layout - load by absolute path
-    Status = AsciiStrCpyS (PathBuf, SCRATCH_PATH_SIZE, ImagePathPtr);
-    if (EFI_ERROR (Status)) {
-      return Status;
-    }
-
-    Status = CmmFormat (
-               CmdBuf,
-               SCRATCH_CMD_SIZE,
-               CMM_ABSOLUTE_LOAD_FMT,
-               PathBuf,
-               LoadAddr
-               );
-    if (EFI_ERROR (Status)) {
-      return Status;
-    }
-
-    Status = CmmAppend (CmdBuf, AsciiStrLen (CmdBuf));
-    return Status;
+    // Path does not follow the Build layout - load by absolute path
+    Status = AppendAbsolutePathLoad (ImagePathPtr, LoadAddr);
+  } else if (!EFI_ERROR (Status)) {
+    Status = AppendPackageLoad (PkgName, SymFilePath, LoadAddr);
   }
 
   if (EFI_ERROR (Status)) {
     return Status;
   }
 
-  // Dedup check: skip if this module is already in the script
-  Status = CmmFormat (
-             CmdBuf,
-             SCRATCH_CMD_SIZE,
-             CMM_LOAD_FMT,
-             LoadAddr
-             );
-  if (EFI_ERROR (Status)) {
-    return Status;
-  }
-
-  if (CmmScriptContainsStr (CmdBuf, AsciiStrLen (CmdBuf))) {
-    return EFI_SUCCESS;
-  }
-
-  // Emit the load command using the package-relative path
-  Status = CmmFormat (
-             CmdBuf,
-             SCRATCH_CMD_SIZE,
-             CMM_PACKAGE_LOAD_FMT,
-             PkgName,
-             SymFilePath,
-             LoadAddr
-             );
-  if (EFI_ERROR (Status)) {
-    return Status;
-  }
-
-  Status = CmmAppend (CmdBuf, AsciiStrLen (CmdBuf));
-  if (EFI_ERROR (Status)) {
-    return Status;
-  }
-
-  // If a stop-driver name is set, check whether this module matches and break.
-  // Copy both strings into scratch buffers and lowercase the copies so the
-  // comparison is case-insensitive without modifying the originals in DDR.
-  if (StopDriverName[0] != 0) {
-    // Copy at most STOP_DRIVER_SIZE-1 chars to guarantee null termination even
-    // if TRACE32 filled all 64 bytes of StopDriverName without a null terminator.
-    StopNameBuf = (CHAR8 *)DDR_PTR (SCRATCH_PKG_OFFSET);
-    Status      = AsciiStrnCpyS (StopNameBuf, SCRATCH_PKG_SIZE, StopDriverName, STOP_DRIVER_SIZE - 1);
-    if (EFI_ERROR (Status)) {
-      return Status;
-    }
-
-    AsciiToLower (StopNameBuf);
-
-    Status = AsciiStrCpyS (CmdBuf, SCRATCH_CMD_SIZE, ImagePathPtr);
-    if (EFI_ERROR (Status)) {
-      return Status;
-    }
-
-    AsciiToLower (CmdBuf);
-
-    if (AsciiStrStr (CmdBuf, StopNameBuf) != NULL) {
-      BreakPointFunction ();
-    }
-  }
-
-  return EFI_SUCCESS;
+  Status = BreakIfStopDriver (ImagePathPtr);
+  return Status;
 }
 
 /**
