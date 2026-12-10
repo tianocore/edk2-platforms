@@ -31,5 +31,8 @@
 
 [LibraryClasses]
   ArmLib
+  BaseLib
+  BaseMemoryLib
   CacheMaintenanceLib
   DebugLib
+  PrintLib
