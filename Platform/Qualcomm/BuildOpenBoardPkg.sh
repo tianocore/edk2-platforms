@@ -44,7 +44,6 @@ usage() {
     echo "  $0 --silicon glymur --signing-tool qtestsign -n 4"
     echo "  $0 --silicon glymur --pkg-name GlymurOpenBoardPkg --signing-tool qtestsign"
     echo ""
-    exit 0
 }
 
 # Defaults
@@ -62,7 +61,7 @@ eval set -- "$PARSED"
 
 while true; do
     case "$1" in
-        -h)             usage ;;
+        -h)             usage; exit 0 ;;
         --silicon)      SILICON="$2";       shift 2 ;;
         -b)             BUILD_TYPE="$2";    shift 2 ;;
         -t)             TOOLCHAIN="$2";     shift 2 ;;
@@ -191,7 +190,7 @@ $WORKSPACE/edk2-qualcomm-extra
 # Initialize EDK2 build environment
 cd "$WORKSPACE/edk2" || exit_error "Failed to enter edk2 directory"
 . edksetup.sh || exit_error "edksetup.sh failed"
-make -C BaseTools/ -j 16 || exit_error "BaseTools build failed"
+make -C BaseTools/ -j "${CORES}" || exit_error "BaseTools build failed"
 cd "$WORKSPACE" || exit_error "Failed to return to workspace root"
 
 # Verify all package paths exist
