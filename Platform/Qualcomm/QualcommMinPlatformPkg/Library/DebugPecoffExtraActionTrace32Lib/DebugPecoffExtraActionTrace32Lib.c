@@ -589,6 +589,45 @@ GetTeStrippedOffset (
 }
 
 /**
+  Stop in BreakPointFunction() if the image path contains the stop-driver
+  name that TRACE32 wrote to DDR.
+
+  @param[in]  ImagePathPtr  Symbol file path of the image.
+
+**/
+STATIC
+VOID
+BreakIfStopDriver (
+  IN CONST CHAR8  *ImagePathPtr
+  )
+{
+  CHAR8  *CmdBuf;
+  CHAR8  *StopDriverName;
+  CHAR8  *StopNameBuf;
+
+  CmdBuf         = (CHAR8 *)DDR_PTR (SCRATCH_CMD_OFFSET);
+  StopDriverName = (CHAR8 *)DDR_PTR (STOP_DRIVER_OFFSET);
+
+  // If a stop-driver name is set, check whether this module matches and break.
+  // Copy both strings into scratch buffers and lowercase the copies so the
+  // comparison is case-insensitive without modifying the originals in DDR.
+  if (StopDriverName[0] != 0) {
+    // Copy at most STOP_DRIVER_SIZE-1 chars to guarantee null termination even
+    // if TRACE32 filled all 64 bytes of StopDriverName without a null terminator.
+    StopNameBuf = (CHAR8 *)DDR_PTR (SCRATCH_PKG_OFFSET);
+    AsciiStrnCpyS (StopNameBuf, SCRATCH_PKG_SIZE, StopDriverName, STOP_DRIVER_SIZE - 1);
+    AsciiToLower (StopNameBuf);
+
+    AsciiStrCpyS (CmdBuf, SCRATCH_CMD_SIZE, ImagePathPtr);
+    AsciiToLower (CmdBuf);
+
+    if (AsciiStrStr (CmdBuf, StopNameBuf) != NULL) {
+      BreakPointFunction ();
+    }
+  }
+}
+
+/**
   Process image loading event and update the symbol loading debug script.
 
   If ImageContext is NULL, then return.
@@ -607,8 +646,6 @@ ProcessImageLoad (
   CHAR8   *PkgName;
   CHAR8   *CmdBuf;
   CHAR8   *PathBuf;
-  CHAR8   *StopDriverName;
-  CHAR8   *StopNameBuf;
   UINT64  LoadAddr;
   UINT32  TeOffset;
 
@@ -621,13 +658,12 @@ ProcessImageLoad (
   // Clear package name scratch buffer (used as null-terminated string)
   ZeroMem (DDR_PTR (SCRATCH_PKG_OFFSET), SCRATCH_PKG_SIZE);
 
-  CmdBuf         = (CHAR8 *)DDR_PTR (SCRATCH_CMD_OFFSET);
-  PathBuf        = (CHAR8 *)DDR_PTR (SCRATCH_PATH_OFFSET);
-  LoadAddr       = ImageContext->ImageAddress;
-  TeOffset       = GetTeStrippedOffset (ImageContext);
-  ImagePathPtr   = ImageContext->PdbPointer;
-  StopDriverName = (CHAR8 *)DDR_PTR (STOP_DRIVER_OFFSET);
-  SymFilePath    = NULL;
+  CmdBuf       = (CHAR8 *)DDR_PTR (SCRATCH_CMD_OFFSET);
+  PathBuf      = (CHAR8 *)DDR_PTR (SCRATCH_PATH_OFFSET);
+  LoadAddr     = ImageContext->ImageAddress;
+  TeOffset     = GetTeStrippedOffset (ImageContext);
+  ImagePathPtr = ImageContext->PdbPointer;
+  SymFilePath  = NULL;
 
   PkgName = GetPkgNameAndSymbolPath (ImagePathPtr, &SymFilePath);
 
@@ -690,24 +726,6 @@ ProcessImageLoad (
   {
     DEBUG ((DEBUG_WARN, "TRACE32: symbols for %a not added\n", ImagePathPtr));
   }
-
-  // If a stop-driver name is set, check whether this module matches and break.
-  // Copy both strings into scratch buffers and lowercase the copies so the
-  // comparison is case-insensitive without modifying the originals in DDR.
-  if (StopDriverName[0] != 0) {
-    // Copy at most STOP_DRIVER_SIZE-1 chars to guarantee null termination even
-    // if TRACE32 filled all 64 bytes of StopDriverName without a null terminator.
-    StopNameBuf = (CHAR8 *)DDR_PTR (SCRATCH_PKG_OFFSET);
-    AsciiStrnCpyS (StopNameBuf, SCRATCH_PKG_SIZE, StopDriverName, STOP_DRIVER_SIZE - 1);
-    AsciiToLower (StopNameBuf);
-
-    AsciiStrCpyS (CmdBuf, SCRATCH_CMD_SIZE, ImagePathPtr);
-    AsciiToLower (CmdBuf);
-
-    if (AsciiStrStr (CmdBuf, StopNameBuf) != NULL) {
-      BreakPointFunction ();
-    }
-  }
 }
 
 /**
@@ -749,6 +767,10 @@ PeCoffLoaderRelocateImageExtraAction (
   }
 
   ProcessImageLoad (ImageContext);
+
+  if (ImageContext->PdbPointer != NULL) {
+    BreakIfStopDriver (ImageContext->PdbPointer);
+  }
 }
 
 /**
