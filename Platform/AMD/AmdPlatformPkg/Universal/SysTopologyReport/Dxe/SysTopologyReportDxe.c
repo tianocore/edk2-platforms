@@ -49,6 +49,73 @@ STATIC CONST NVME_VENDOR_ID_MAP  mNvmeVendorIdMap[] = {
   { 0xFFFF, "Unknown"  }  // Fallback entry. Must remain last; the Vid search skips it.
 };
 
+/// SMBIOS Type 17 FormFactor field string table (indexed by FormFactor byte value).
+/// Used as fallback for form factors not explicitly handled in BaseModuleType logic.
+STATIC CHAR8  *MemoryFormFactorStrings[] = {
+  "Unknown",            // 0x00 (not defined by SMBIOS; padding)
+  "Other",              // 0x01
+  "Unknown",            // 0x02
+  "SIMM",               // 0x03
+  "SIP",                // 0x04
+  "Chip",               // 0x05
+  "DIP",                // 0x06
+  "ZIP",                // 0x07
+  "ProprietaryCard",    // 0x08
+  "DIMM",               // 0x09
+  "TSOP",               // 0x0A
+  "RowOfChips",         // 0x0B
+  "RIMM",               // 0x0C
+  "SODIMM",             // 0x0D
+  "SRIMM",              // 0x0E
+  "FBDIMM",             // 0x0F
+  "Die",                // 0x10
+  "CAMM2",              // 0x11
+  "CuDIMM",             // 0x12
+  "CsoDIMM",            // 0x13
+};
+
+/// SMBIOS Type 17 MemoryType field string table (indexed by MemoryType byte value).
+STATIC CHAR8  *MemoryDeviceTypeStrings[] = {
+  "Unknown",                     // 0x00
+  "Other",                       // 0x01
+  "Unknown",                     // 0x02
+  "DRAM",                        // 0x03
+  "EDRAM",                       // 0x04
+  "VRAM",                        // 0x05
+  "SRAM",                        // 0x06
+  "RAM",                         // 0x07
+  "ROM",                         // 0x08
+  "Flash",                       // 0x09
+  "EEPROM",                      // 0x0A
+  "FEPROM",                      // 0x0B
+  "EPROM",                       // 0x0C
+  "CDRAM",                       // 0x0D
+  "3DRAM",                       // 0x0E
+  "SDRAM",                       // 0x0F
+  "SGRAM",                       // 0x10
+  "RDRAM",                       // 0x11
+  "DDR",                         // 0x12
+  "DDR2",                        // 0x13
+  "DDR2 FBDIMM",                 // 0x14
+  "Reserved",                    // 0x15
+  "Reserved",                    // 0x16
+  "Reserved",                    // 0x17
+  "DDR3",                        // 0x18
+  "FBD2",                        // 0x19
+  "DDR4",                        // 0x1A
+  "LPDDR",                       // 0x1B
+  "LPDDR2",                      // 0x1C
+  "LPDDR3",                      // 0x1D
+  "LPDDR4",                      // 0x1E
+  "Logical non-volatile device", // 0x1F
+  "HBM",                         // 0x20
+  "HBM2",                        // 0x21
+  "DDR5",                        // 0x22
+  "LPDDR5",                      // 0x23
+  "HBM3",                        // 0x24
+  "MR-DIMM",                     // 0x25
+};
+
 /**
   Create and initialize a system topology report context.
 
@@ -1313,13 +1380,50 @@ CollectSmbiosMemoryDevices (
     // PartNumber
     SourceStr          = GetSmbiosStringWithDefault (StringPtr, MemoryDevice->PartNumber, UnknownPn);
     Memory->PartNumber = AllocateCopyPool (AsciiStrSize (SourceStr), SourceStr);
-    // BaseModuleType
-    Memory->BaseModuleType = AllocateCopyPool (AsciiStrSize ("RDIMM"), "RDIMM");
+    // BaseModuleType - derived from SMBIOS FormFactor and TypeDetail fields
+    {
+      CHAR8  *BaseModStr;
 
+      if (MemoryDevice->FormFactor == MemoryFormFactorCamm) {
+        BaseModStr = "CAMM2";
+      } else if (MemoryDevice->FormFactor == MemoryFormFactorSodimm) {
+        if (MemoryDevice->TypeDetail.Registered) {
+          BaseModStr = "RSODIMM";
+        } else {
+          BaseModStr = "SODIMM";
+        }
+      } else if (MemoryDevice->FormFactor == MemoryFormFactorDimm) {
+        if (MemoryDevice->TypeDetail.LrDimm) {
+          BaseModStr = "LRDIMM";
+        } else if (MemoryDevice->TypeDetail.Registered) {
+          BaseModStr = "RDIMM";
+        } else {
+          BaseModStr = "UDIMM";
+        }
+      } else if ((MemoryDevice->FormFactor > 0) &&
+                 (MemoryDevice->FormFactor < ARRAY_SIZE (MemoryFormFactorStrings)))
+      {
+        BaseModStr = MemoryFormFactorStrings[MemoryDevice->FormFactor];
+      } else {
+        BaseModStr = "Unknown";
+      }
+
+      Memory->BaseModuleType = AllocateCopyPool (AsciiStrSize (BaseModStr), BaseModStr);
+    }
     // MemoryType
     Memory->MemoryType = AllocateCopyPool (AsciiStrSize ("DRAM"), "DRAM");
-    // MemoryDeviceType
-    Memory->MemoryDeviceType = AllocateCopyPool (AsciiStrSize ("DDR5"), "DDR5");
+    // MemoryDeviceType - derived from SMBIOS MemoryType field
+    {
+      CHAR8  *DevTypeStr;
+
+      if (MemoryDevice->MemoryType < ARRAY_SIZE (MemoryDeviceTypeStrings)) {
+        DevTypeStr = MemoryDeviceTypeStrings[MemoryDevice->MemoryType];
+      } else {
+        DevTypeStr = "Unknown";
+      }
+
+      Memory->MemoryDeviceType = AllocateCopyPool (AsciiStrSize (DevTypeStr), DevTypeStr);
+    }
     // FirmwareVersion
     SourceStr               = GetSmbiosStringWithDefault (StringPtr, MemoryDevice->FirmwareVersion, UnknownFw);
     Memory->FirmwareVersion = AllocateCopyPool (AsciiStrSize (SourceStr), SourceStr);
