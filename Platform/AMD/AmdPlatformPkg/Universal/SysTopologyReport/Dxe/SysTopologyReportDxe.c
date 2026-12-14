@@ -37,6 +37,18 @@ STATIC CHAR8  *ErrorCorrectionTypes[] = {
   "CRC"               // 0x07
 };
 
+STATIC CONST NVME_VENDOR_ID_MAP  mNvmeVendorIdMap[] = {
+  { 0x144D, "Samsung"  },
+  { 0x1C5C, "SK hynix" },
+  { 0x1E0F, "KIOXIA"   },
+  { 0x1344, "Micron"   },
+  { 0x8086, "Intel"    },
+  { 0x15B7, "SanDisk"  },
+  { 0x1C58, "HGST"     },
+  { 0x1BB1, "Seagate"  },
+  { 0xFFFF, "Unknown"  }  // Fallback entry. Must remain last; the Vid search skips it.
+};
+
 /**
   Create and initialize a system topology report context.
 
@@ -790,6 +802,30 @@ AddString (
 }
 
 /**
+  Resolve an NVMe controller's PCI Vendor ID to a manufacturer name.
+
+  @param[in] Vid  PCI Vendor ID from NVME_ADMIN_CONTROLLER_DATA.Vid.
+
+  @retval Manufacturer name, or "Unknown" if the Vid is not recognized.
+**/
+CONST CHAR8 *
+GetNvmeManufacturerName (
+  IN UINT16  Vid
+  )
+{
+  UINTN  Index;
+
+  // Scan all predefined pairs. Return "Unknown" (the last element) if no match is found.
+  for (Index = 0; Index < (ARRAY_SIZE (mNvmeVendorIdMap) - 1); Index++) {
+    if (mNvmeVendorIdMap[Index].Vid == Vid) {
+      break;
+    }
+  }
+
+  return mNvmeVendorIdMap[Index].Name;
+}
+
+/**
   Collect NVMe drive information and add it to the report.
 
   @param[in] Report Pointer to the system topology report context.
@@ -846,7 +882,7 @@ CollectNvmeDrives (
         CreateStorageEntry (&Entry);
         Storage = Entry.Storage;
 
-        Storage->MediaType = NvmeStorage;
+        Storage->MediaType = SsdStorage;
 
         Status = AddString (
                    (SYS_TOPOLOGY_ENTRY_CONTEXT *)&Entry,
@@ -867,6 +903,13 @@ CollectNvmeDrives (
                    &(Storage->FirmwareVersion),
                    (CHAR8 *)ControllerData.Fr,
                    8
+                   );
+
+        Status = AddString (
+                   (SYS_TOPOLOGY_ENTRY_CONTEXT *)&Entry,
+                   &(Storage->Manufacturer),
+                   (CHAR8 *)GetNvmeManufacturerName (ControllerData.Vid),
+                   NVME_MANUFACTURER_NAME_LENGTH
                    );
 
         CopyMem ((UINT8 *)&Storage->CapacityBytes, ControllerData.Tnvmcap, 8);
@@ -1006,7 +1049,15 @@ CollectSataDrives (
       CreateStorageEntry (&Entry);
       Storage = Entry.Storage;
 
-      Storage->MediaType = SataStorage;
+      if (IdentifyData.nominal_media_rotation_rate == 0x0001) {
+        // ATA word 217 == 1 indicates a non-rotating (solid state) device.
+        Storage->MediaType = SsdStorage;
+      } else if ((IdentifyData.additional_supported & 0x3) != 0) {
+        // ATA word 69 bits 0:1 report a zoned (ACS-4 SMR) device model.
+        Storage->MediaType = SmrStorage;
+      } else {
+        Storage->MediaType = HddStorage;
+      }
 
       FixSataStr (IdentifyData.ModelName, 40);
       FixSataStr (IdentifyData.SerialNo, 20);
@@ -1264,6 +1315,7 @@ CollectSmbiosMemoryDevices (
     Memory->PartNumber = AllocateCopyPool (AsciiStrSize (SourceStr), SourceStr);
     // BaseModuleType
     Memory->BaseModuleType = AllocateCopyPool (AsciiStrSize ("RDIMM"), "RDIMM");
+
     // MemoryType
     Memory->MemoryType = AllocateCopyPool (AsciiStrSize ("DRAM"), "DRAM");
     // MemoryDeviceType
