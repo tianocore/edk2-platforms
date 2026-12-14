@@ -8,6 +8,12 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include "PeiMemoryInit.h"
 #include "AmdMemoryInfoHob.h"
 
+//
+// When PcdAmdApobAddr is non-zero the APOB block is placed in the 1MB below
+// SMRAM, so that range must be withheld from system memory and PEI memory.
+//
+#define APOB_RESERVED_SIZE  ((FixedPcdGet32 (PcdAmdApobAddr) != 0) ? SIZE_1MB : 0)
+
 /// TPM2 MMIO region covers 5 localities (0-4), each 4 KB, per TCG PC Client spec.
 #define TPM2_LOCALITY_COUNT  5u
 #define TPM2_MMIO_SIZE       (TPM2_LOCALITY_COUNT * SIZE_4KB)
@@ -190,12 +196,18 @@ EndofAmdMemoryInfoHobPpiGuidCallBack (
             )
             );
 
+          //
+          // If PcdAmdApobAddr != 0, withhold the 1MB below SMRAM
+          // (e.g. 0xA7F00000-0xA7FFFFFF) from SystemMem for AGESA HOB for APOB.
+          // PcdAmdApobAddr must stay numerically in sync with the Type=0x61
+          // Destination in PspDataBrh*.xml.
+          //
           if (AmdMemoryInfoRange->Size) {
             BuildResourceDescriptorHob (
               EFI_RESOURCE_SYSTEM_MEMORY,
               SYSTEM_MEMORY_ATTRIBUTES,
               AmdMemoryInfoRange->Base,
-              AmdMemoryInfoRange->Size - FixedPcdGet32 (PcdAmdSmramAreaSize)
+              AmdMemoryInfoRange->Size - FixedPcdGet32 (PcdAmdSmramAreaSize) - APOB_RESERVED_SIZE
               );
 
             DEBUG (
@@ -203,7 +215,7 @@ EndofAmdMemoryInfoHobPpiGuidCallBack (
                DEBUG_INFO,
                "SYSTEM_MEMORY: Base = 0x%lX, Size = 0x%lX\n",
                AmdMemoryInfoRange->Base,
-               AmdMemoryInfoRange->Size - FixedPcdGet32 (PcdAmdSmramAreaSize)
+               AmdMemoryInfoRange->Size - FixedPcdGet32 (PcdAmdSmramAreaSize) - APOB_RESERVED_SIZE
               )
               );
           }
@@ -482,6 +494,20 @@ EndofAmdMemoryInfoHobPpiGuidCallBack (
       )
       );
     return Status;
+  }
+
+  //
+  // Clamp PEI permanent memory top so it does not overlap the APOB range.
+  // Only applies when PcdAmdApobAddr != 0.
+  //
+  if ((FixedPcdGet32 (PcdAmdApobAddr) != 0) && (MemorySize > (SmramBaseAddress - SIZE_1MB))) {
+    DEBUG ((
+      DEBUG_INFO,
+      "Clamping PEI permanent memory top from 0x%lX to 0x%lX\n",
+      MemorySize,
+      SmramBaseAddress - SIZE_1MB
+      ));
+    MemorySize = SmramBaseAddress - SIZE_1MB;
   }
 
   DEBUG (
