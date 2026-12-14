@@ -227,9 +227,12 @@ CmmAppend (
   @param[in]  PkgRootPath   Package root path (workspace root).
   @param[in]  BuildOutPath  Build output path (relative to workspace root).
 
+  @retval TRUE   The entry is in the script.
+  @retval FALSE  The entry does not fit the scratch or script buffer.
+
 **/
 STATIC
-VOID
+BOOLEAN
 InsertTranslationEntry (
   IN CHAR8  *PkgName,
   IN CHAR8  *PkgRootPath,
@@ -250,7 +253,7 @@ InsertTranslationEntry (
     );
 
   if (CmmScriptContainsStr (TempCmdString, AsciiStrLen (TempCmdString))) {
-    return;
+    return TRUE;
   }
 
   // Write the full translation block
@@ -276,7 +279,12 @@ InsertTranslationEntry (
     BuildOutPath
     );
 
-  CmmAppend (TempCmdString, AsciiStrLen (TempCmdString));
+  // AsciiSPrint() fills the whole buffer when it truncates
+  if (AsciiStrLen (TempCmdString) >= SCRATCH_CMD_SIZE - 1) {
+    return FALSE;
+  }
+
+  return CmmAppend (TempCmdString, AsciiStrLen (TempCmdString));
 }
 
 /**
@@ -420,7 +428,8 @@ GetNoObjParentDirectory (
   @param[out]  SymFilePathPtr       Pointer to store symbol file path within
                                     the architecture directory. May be NULL.
 
-  @return  Package name string in DDR scratch buffer, or NULL if parsing fails.
+  @return  Package name string in DDR scratch buffer, or NULL if parsing fails
+           or the path translation entry cannot be added.
 
 **/
 STATIC
@@ -464,7 +473,9 @@ GetPkgNameAndSymbolPath (
   PkgNameBuf = (CHAR8 *)DDR_PTR (SCRATCH_PKG_OFFSET);
 
   // Copy path into scratch buffer for in-place modification
-  AsciiStrCpyS (WorkPath, SCRATCH_PATH_SIZE, ImageSymbolFilePath);
+  if (RETURN_ERROR (AsciiStrCpyS (WorkPath, SCRATCH_PATH_SIZE, ImageSymbolFilePath))) {
+    return NULL;
+  }
 
   // Locate /Build/ directory
   AsciiSPrint (Pattern, sizeof (Pattern), "%aBuild%a", PathSep, PathSep);
@@ -542,7 +553,9 @@ GetPkgNameAndSymbolPath (
   *(SymbolPath - 1) = 0;
 
   // Register the path translation entry in the CMM script
-  InsertTranslationEntry (PkgNameBuf, WorkPath, BuildPtr);
+  if (!InsertTranslationEntry (PkgNameBuf, WorkPath, BuildPtr)) {
+    return NULL;
+  }
 
   if (SymFilePathPtr != NULL) {
     *SymFilePathPtr = SymbolPath;
@@ -621,7 +634,11 @@ ProcessImageLoad (
 
   if ((PkgName == NULL) || (SymFilePath == NULL)) {
     // Fallback: path parsing failed - load by absolute path
-    AsciiStrCpyS (PathBuf, SCRATCH_PATH_SIZE, ImagePathPtr);
+    if (RETURN_ERROR (AsciiStrCpyS (PathBuf, SCRATCH_PATH_SIZE, ImagePathPtr))) {
+      DEBUG ((DEBUG_WARN, "TRACE32: symbols for %a not added\n", ImagePathPtr));
+      return;
+    }
+
     AsciiSPrint (
       CmdBuf,
       SCRATCH_CMD_SIZE,
@@ -634,7 +651,12 @@ ProcessImageLoad (
       LoadAddr,
       TeOffset
       );
-    CmmAppend (CmdBuf, AsciiStrLen (CmdBuf));
+    if ((AsciiStrLen (CmdBuf) >= SCRATCH_CMD_SIZE - 1) ||
+        !CmmAppend (CmdBuf, AsciiStrLen (CmdBuf)))
+    {
+      DEBUG ((DEBUG_WARN, "TRACE32: symbols for %a not added\n", ImagePathPtr));
+    }
+
     return;
   }
 
@@ -664,7 +686,11 @@ ProcessImageLoad (
     LoadAddr,
     TeOffset
     );
-  CmmAppend (CmdBuf, AsciiStrLen (CmdBuf));
+  if ((AsciiStrLen (CmdBuf) >= SCRATCH_CMD_SIZE - 1) ||
+      !CmmAppend (CmdBuf, AsciiStrLen (CmdBuf)))
+  {
+    DEBUG ((DEBUG_WARN, "TRACE32: symbols for %a not added\n", ImagePathPtr));
+  }
 
   // If a stop-driver name is set, check whether this module matches and break.
   // Copy both strings into scratch buffers and lowercase the copies so the
