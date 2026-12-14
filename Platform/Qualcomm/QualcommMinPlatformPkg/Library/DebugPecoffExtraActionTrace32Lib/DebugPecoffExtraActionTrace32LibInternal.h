@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include <Uefi.h>
+#include <Base.h>
 #include <Library/PcdLib.h>
 
 // Image address minus the TE stripped offset, which is 0 for PE images.
