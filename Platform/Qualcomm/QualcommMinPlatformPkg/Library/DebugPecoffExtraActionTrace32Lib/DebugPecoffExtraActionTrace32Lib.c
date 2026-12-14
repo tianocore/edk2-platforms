@@ -551,6 +551,31 @@ GetPkgNameAndSymbolPath (
 }
 
 /**
+  Get the offset of the TE header from the address a TE image is linked at.
+
+  @param[in]  ImageContext  Pointer to the image context structure.
+
+  @return  StrippedSize - sizeof (EFI_TE_IMAGE_HEADER) for a TE image,
+           or 0 for a PE image.
+
+**/
+STATIC
+UINT32
+GetTeStrippedOffset (
+  IN PE_COFF_LOADER_IMAGE_CONTEXT  *ImageContext
+  )
+{
+  EFI_TE_IMAGE_HEADER  *TeHdr;
+
+  if (!ImageContext->IsTeImage) {
+    return 0;
+  }
+
+  TeHdr = (EFI_TE_IMAGE_HEADER *)(UINTN)ImageContext->ImageAddress;
+  return (UINT32)(TeHdr->StrippedSize - sizeof (EFI_TE_IMAGE_HEADER));
+}
+
+/**
   Process image loading event and update the symbol loading debug script.
 
   If ImageContext is NULL, then return.
@@ -572,6 +597,7 @@ ProcessImageLoad (
   CHAR8   *StopDriverName;
   CHAR8   *StopNameBuf;
   UINT64  LoadAddr;
+  UINT32  TeOffset;
 
   if ((ImageContext == NULL) || (ImageContext->PdbPointer == NULL)) {
     return;
@@ -585,6 +611,7 @@ ProcessImageLoad (
   CmdBuf         = (CHAR8 *)DDR_PTR (SCRATCH_CMD_OFFSET);
   PathBuf        = (CHAR8 *)DDR_PTR (SCRATCH_PATH_OFFSET);
   LoadAddr       = ImageContext->ImageAddress;
+  TeOffset       = GetTeStrippedOffset (ImageContext);
   ImagePathPtr   = ImageContext->PdbPointer;
   StopDriverName = (CHAR8 *)DDR_PTR (STOP_DRIVER_OFFSET);
   SymFilePath    = NULL;
@@ -603,7 +630,8 @@ ProcessImageLoad (
       "  data.load.elf \"&Sf\" " ADDRESS_FORMAT_STRING " /NoCODE /NoClear\r\n"
                                                        ")\r\n",
       PathBuf,
-      LoadAddr
+      LoadAddr,
+      TeOffset
       );
     CmmAppend (CmdBuf, AsciiStrLen (CmdBuf));
     return;
@@ -614,7 +642,8 @@ ProcessImageLoad (
     CmdBuf,
     SCRATCH_CMD_SIZE,
     "data.load.elf \"&Sf\" " ADDRESS_FORMAT_STRING,
-    LoadAddr
+    LoadAddr,
+    TeOffset
     );
   if (CmmScriptContainsStr (CmdBuf, AsciiStrLen (CmdBuf))) {
     return;
@@ -631,7 +660,8 @@ ProcessImageLoad (
                                                      ")\r\n",
     PkgName,
     SymFilePath,
-    LoadAddr
+    LoadAddr,
+    TeOffset
     );
   CmmAppend (CmdBuf, AsciiStrLen (CmdBuf));
 
