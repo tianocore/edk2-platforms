@@ -155,6 +155,17 @@ InternalInsertRootBridgeInterrupts (
   EFI_STATUS              Status;
   UINTN                   Index;
 
+  if (RootBridge->GlobalInterruptStart == AMD_PCI_ROOT_BRIDGE_GSI_INVALID) {
+    DEBUG ((
+      DEBUG_INFO,
+      "%a: No IOAPIC for Seg 0x%x Bus 0x%x, skip _PRT\n",
+      __func__,
+      RootBridge->Object->Segment,
+      RootBridge->Object->BaseBusNumber
+      ));
+    return EFI_SUCCESS;
+  }
+
   Status = AmlCodeGenNamePackage ("_PRT", NULL, &PrtNode);
   ASSERT_EFI_ERROR (Status);
   if (EFI_ERROR (Status)) {
@@ -884,33 +895,35 @@ InternalInsertRootPorts (
     }
 
     // Build Root Port _PRT entry and insert in main ACPI Object list
-    Status = AmlCodeGenNamePackage ("_PRT", NULL, &PrtNode);
-    if (EFI_ERROR (Status)) {
-      return Status;
-    }
+    if (GlobalInterruptBase != AMD_PCI_ROOT_BRIDGE_GSI_INVALID) {
+      Status = AmlCodeGenNamePackage ("_PRT", NULL, &PrtNode);
+      if (EFI_ERROR (Status)) {
+        return Status;
+      }
 
-    for (Index = 0; Index <= 3; Index++) {
-      Status = AmlAddPrtEntry (
-                 0x0000FFFF,
-                 (UINT8)Index,
-                 NULL,
-                 (UINT32)(GlobalInterruptBase + RootBridge->RootPort[RPIndex]->EndpointInterruptArray[Index]),
-                 PrtNode
-                 );
+      for (Index = 0; Index <= 3; Index++) {
+        Status = AmlAddPrtEntry (
+                   0x0000FFFF,
+                   (UINT8)Index,
+                   NULL,
+                   (UINT32)(GlobalInterruptBase + RootBridge->RootPort[RPIndex]->EndpointInterruptArray[Index]),
+                   PrtNode
+                   );
+        if (EFI_ERROR (Status)) {
+          AmlDeleteTree (PrtNode);
+          return Status;
+        }
+      }
+
+      // Attach the _PRT entry.
+      Status = AmlAttachNode (DeviceNode, PrtNode);
       if (EFI_ERROR (Status)) {
         AmlDeleteTree (PrtNode);
         return Status;
       }
-    }
 
-    // Attach the _PRT entry.
-    Status = AmlAttachNode (DeviceNode, PrtNode);
-    if (EFI_ERROR (Status)) {
-      AmlDeleteTree (PrtNode);
-      return Status;
+      PrtNode = NULL;
     }
-
-    PrtNode = NULL;
 
     //
     // Check if a USB host controller is connected to this root port
