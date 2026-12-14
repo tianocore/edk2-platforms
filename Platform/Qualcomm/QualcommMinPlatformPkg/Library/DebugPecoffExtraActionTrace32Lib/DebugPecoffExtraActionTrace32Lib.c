@@ -88,7 +88,8 @@ CmmData (
 /**
   Initialize CMM DDR buffer if needed.
 
-  Checks if the CMM buffer is initialized and initializes it if not.
+  Checks if the CMM buffer is initialized and initializes it if not, or if
+  the header in DDR is not valid.
 
 **/
 STATIC
@@ -101,7 +102,7 @@ CmmInitIfNeeded (
 
   Hdr = CmmHdr ();
 
-  if (Hdr->Magic != CMM_MAGIC) {
+  if ((Hdr->Magic != CMM_MAGIC) || (Hdr->WriteOffset > SCRIPT_DATA_SIZE)) {
     // Initialize from Header onwards.
     // Preserve StopDriverName at offset 0x0.
     ZeroMem (Hdr, CMM_DDR_SIZE - HEADER_OFFSET);
