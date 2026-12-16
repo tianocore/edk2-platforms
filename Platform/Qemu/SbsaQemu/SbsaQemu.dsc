@@ -269,6 +269,7 @@ DEFINE NETWORK_HTTP_BOOT_ENABLE       = FALSE
 
   BaseCryptLib|CryptoPkg/Library/BaseCryptLib/RuntimeCryptLib.inf
   ProcessCapsuleRuntimeLib|MdeModulePkg/Library/BaseProcessCapsuleRuntimeLibNull/BaseProcessCapsuleRuntimeLibNull.inf
+  ProcessCapsuleSetupLib|MdeModulePkg/Library/BaseProcessCapsuleSetupLibNull/BaseProcessCapsuleSetupLibNull.inf
 
 ###################################################################################################
 # BuildOptions Section - Define the module specific tool chain flags that should be used as
