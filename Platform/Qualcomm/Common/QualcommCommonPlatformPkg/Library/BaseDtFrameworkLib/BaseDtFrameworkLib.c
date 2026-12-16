@@ -111,7 +111,7 @@ DtFrameworkGetDt (
   @param[in]  BlobId  Slot index.
 
   @retval  DTB_ERR_NOERROR  Handle registered successfully.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
@@ -136,15 +136,15 @@ DtFrameworkSetBlobHandle (
   @param[in]      Name  Full path of the node.
 
   @retval  DTB_ERR_NOERROR  Node found and handle populated.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
 EFIAPI
 DtFrameworkGetNodeHandle (
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN     CONST VOID      *Blob,
-  IN     CHAR8           *Name
+  IN     CONST VOID            *Blob,
+  IN     CHAR8                 *Name
   )
 {
   return dtb_extn_get_node_handle ((dtb_extn_node_handle *)Node, Blob, Name);
@@ -159,7 +159,7 @@ DtFrameworkGetNodeHandle (
   @param[in,out]  Node  Pointer to the DTB_EXTN_NODE_HANDLE to initialise.
 
   @retval  DTB_ERR_NOERROR  Handle initialised.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
@@ -186,14 +186,14 @@ DtFrameworkInitRootHandleForDriver (
   @param[in]      Blob  Pointer to the device tree blob.
 
   @retval  DTB_ERR_NOERROR  Handle initialised.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
 EFIAPI
 DtFrameworkInitRootHandleForDriverByBlob (
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN     CONST VOID      *Blob
+  IN     CONST VOID            *Blob
   )
 {
   return dtb_extn_init_root_handle_for_driver ((dtb_extn_node_handle *)Node, Blob);
@@ -209,14 +209,14 @@ DtFrameworkInitRootHandleForDriverByBlob (
   @param[out]  Count  Receives the subnode count.
 
   @retval  DTB_ERR_NOERROR  Count returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
 EFIAPI
 DtFrameworkGetCountOfSubnodes (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  OUT UINT32          *Count
+  OUT UINT32                *Count
   )
 {
   return dtb_extn_get_count_of_subnodes ((dtb_extn_node_handle *)Node, Count);
@@ -233,7 +233,7 @@ DtFrameworkGetCountOfSubnodes (
   @param[in]   Count  Number of entries in Cache.
 
   @retval  DTB_ERR_NOERROR  Cache populated.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
@@ -241,7 +241,7 @@ EFIAPI
 DtFrameworkGetCacheOfSubnodes (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
   OUT DTB_EXTN_NODE_HANDLE  *Cache,
-  IN  UINT32          Count
+  IN  UINT32                Count
   )
 {
   return dtb_extn_get_cache_of_subnodes ((dtb_extn_node_handle *)Node, (dtb_extn_node_handle *)Cache, Count);
@@ -262,19 +262,19 @@ DtFrameworkGetCacheOfSubnodes (
   @param[out]  RegSize   Receives the region size.
 
   @retval  DTB_ERR_NOERROR  Register entry returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
 EFIAPI
 DtFrameworkGetReg (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CHAR8           *RegName,
-  IN  INT32           RegIndex,
-  IN  INT32           AddrCode,
-  IN  INT32           SizeCode,
-  OUT UINT64          *RegPaddr,
-  OUT UINT64          *RegSize
+  IN  CHAR8                 *RegName,
+  IN  INT32                 RegIndex,
+  IN  INT32                 AddrCode,
+  IN  INT32                 SizeCode,
+  OUT UINT64                *RegPaddr,
+  OUT UINT64                *RegSize
   )
 {
   return dtb_extn_get_reg ((dtb_extn_node_handle *)Node, RegName, RegIndex, AddrCode, SizeCode, RegPaddr, RegSize);
@@ -291,15 +291,15 @@ DtFrameworkGetReg (
   @param[out]  Size      Receives the property size in bytes.
 
   @retval  DTB_ERR_NOERROR  Size returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
 EFIAPI
 DtFrameworkGetPropSize (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT32          *Size
+  IN  CONST CHAR8           *PropName,
+  OUT UINT32                *Size
   )
 {
   return dtb_extn_get_prop_size ((dtb_extn_node_handle *)Node, PropName, Size);
@@ -316,15 +316,15 @@ DtFrameworkGetPropSize (
   @param[out]  Value     Receives the UINT8 value.
 
   @retval  DTB_ERR_NOERROR  Value returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
 EFIAPI
 DtFrameworkGetUint8Prop (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT8           *Value
+  IN  CONST CHAR8           *PropName,
+  OUT UINT8                 *Value
   )
 {
   return dtb_extn_get_uint8_prop ((dtb_extn_node_handle *)Node, PropName, Value);
@@ -341,15 +341,15 @@ DtFrameworkGetUint8Prop (
   @param[out]  Value     Receives the UINT32 value.
 
   @retval  DTB_ERR_NOERROR  Value returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
 EFIAPI
 DtFrameworkGetUint32Prop (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT32          *Value
+  IN  CONST CHAR8           *PropName,
+  OUT UINT32                *Value
   )
 {
   return dtb_extn_get_uint32_prop ((dtb_extn_node_handle *)Node, PropName, Value);
@@ -367,16 +367,16 @@ DtFrameworkGetUint32Prop (
   @param[in]   Size      Size of PropList in bytes.
 
   @retval  DTB_ERR_NOERROR  Values returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
 EFIAPI
 DtFrameworkGetUint32PropList (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT32          *PropList,
-  IN  UINT32          Size
+  IN  CONST CHAR8           *PropName,
+  OUT UINT32                *PropList,
+  IN  UINT32                Size
   )
 {
   return dtb_extn_get_uint32_prop_list ((dtb_extn_node_handle *)Node, PropName, PropList, Size);
@@ -393,15 +393,15 @@ DtFrameworkGetUint32PropList (
   @param[out]  Value     Receives the UINT64 value.
 
   @retval  DTB_ERR_NOERROR  Value returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
 EFIAPI
 DtFrameworkGetUint64Prop (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT64          *Value
+  IN  CONST CHAR8           *PropName,
+  OUT UINT64                *Value
   )
 {
   return dtb_extn_get_uint64_prop ((dtb_extn_node_handle *)Node, PropName, Value);
@@ -419,16 +419,16 @@ DtFrameworkGetUint64Prop (
   @param[in]   Size        Size of StringList in bytes.
 
   @retval  DTB_ERR_NOERROR  Strings returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
 EFIAPI
 DtFrameworkGetStringPropList (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT CHAR8           *StringList,
-  IN  UINT32          Size
+  IN  CONST CHAR8           *PropName,
+  OUT CHAR8                 *StringList,
+  IN  UINT32                Size
   )
 {
   return dtb_extn_get_string_prop_list ((dtb_extn_node_handle *)Node, PropName, StringList, Size);
@@ -444,14 +444,14 @@ DtFrameworkGetStringPropList (
   @param[out]  Size  Receives the required buffer size in bytes.
 
   @retval  DTB_ERR_NOERROR  Size returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
 EFIAPI
 DtFrameworkGetPropNamesSizeOfNode (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  OUT UINT32          *Size
+  OUT UINT32                *Size
   )
 {
   return dtb_extn_get_prop_names_size_of_node ((dtb_extn_node_handle *)Node, Size);
@@ -468,15 +468,15 @@ DtFrameworkGetPropNamesSizeOfNode (
   @param[in]   Size       Size of PropNames in bytes.
 
   @retval  DTB_ERR_NOERROR  Names returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 INT32
 EFIAPI
 DtFrameworkGetPropNamesOfNode (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  OUT CHAR8           *PropNames,
-  IN  UINT32          Size
+  OUT CHAR8                 *PropNames,
+  IN  UINT32                Size
   )
 {
   return dtb_extn_get_prop_names_of_node ((dtb_extn_node_handle *)Node, PropNames, Size);
@@ -489,7 +489,7 @@ DtFrameworkGetPropNamesOfNode (
   @param[in,out]  Node  Pointer to the FDT node handle to initialise.
 
   @retval  DTB_ERR_NOERROR  Handle initialised using DTB_DEFAULT_BLOB_ID.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 
 **/
 STATIC INT32
@@ -510,13 +510,13 @@ DtbExtnInitRootHandleForDriver (
 
   @retval  DTB_ERR_NOERROR   Node found and handle populated.
   @retval  -DTB_ERR_NULLPTR  Node or Name is NULL.
-  @retval  Other                Error code from DTFramework.
+  @retval  Other             Error code from DTFramework.
 
 **/
 STATIC INT32
 DtbExtnGetNodeHandle (
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN CHAR8                *Name
+  IN CHAR8                     *Name
   )
 {
   CONST VOID  *Blob;
@@ -562,47 +562,47 @@ DtFrameworkPublishDtbExtnIntfHob (
   DtbExtnProtocol.FdtGetNameIndex                   = (DTB_GET_NAME_INDEX)dtb_extn_get_name_index;
   DtbExtnProtocol.FdtGetNextNodeHandleForCompatible =
     (DTB_GET_NEXT_NODE_HANDLE_FOR_COMPATIBLE)dtb_extn_get_next_node_handle_for_compatible;
-  DtbExtnProtocol.FdtGetReg                         = (DTB_GET_REG)dtb_extn_get_reg;
-  DtbExtnProtocol.FdtGetCountOfSubnodes             = (DTB_GET_COUNT_OF_SUBNODES)dtb_extn_get_count_of_subnodes;
-  DtbExtnProtocol.FdtGetNodeHandle                  = (DTB_GET_NODE_HANDLE)DtbExtnGetNodeHandle;
-  DtbExtnProtocol.FdtGetParentNode                  = (DTB_GET_PARENT_NODE)dtb_extn_get_parent_node;
-  DtbExtnProtocol.FdtGetPhandleNode                 = (DTB_GET_PHANDLE_NODE)dtb_extn_get_phandle_node;
-  DtbExtnProtocol.FdtGetPropNamesOfNode             = (DTB_GET_PROP_NAMES_OF_NODE)dtb_extn_get_prop_names_of_node;
-  DtbExtnProtocol.FdtGetPropNamesSizeOfNode         = (DTB_GET_PROP_NAMES_SIZE_OF_NODE)dtb_extn_get_prop_names_size_of_node;
-  DtbExtnProtocol.FdtGetPropValuesOfNode            = (DTB_GET_PROP_VALUES_OF_NODE)dtb_extn_get_prop_values_of_node;
-  DtbExtnProtocol.FdtGetPropValuesSizeOfNode        =
+  DtbExtnProtocol.FdtGetReg                  = (DTB_GET_REG)dtb_extn_get_reg;
+  DtbExtnProtocol.FdtGetCountOfSubnodes      = (DTB_GET_COUNT_OF_SUBNODES)dtb_extn_get_count_of_subnodes;
+  DtbExtnProtocol.FdtGetNodeHandle           = (DTB_GET_NODE_HANDLE)DtbExtnGetNodeHandle;
+  DtbExtnProtocol.FdtGetParentNode           = (DTB_GET_PARENT_NODE)dtb_extn_get_parent_node;
+  DtbExtnProtocol.FdtGetPhandleNode          = (DTB_GET_PHANDLE_NODE)dtb_extn_get_phandle_node;
+  DtbExtnProtocol.FdtGetPropNamesOfNode      = (DTB_GET_PROP_NAMES_OF_NODE)dtb_extn_get_prop_names_of_node;
+  DtbExtnProtocol.FdtGetPropNamesSizeOfNode  = (DTB_GET_PROP_NAMES_SIZE_OF_NODE)dtb_extn_get_prop_names_size_of_node;
+  DtbExtnProtocol.FdtGetPropValuesOfNode     = (DTB_GET_PROP_VALUES_OF_NODE)dtb_extn_get_prop_values_of_node;
+  DtbExtnProtocol.FdtGetPropValuesSizeOfNode =
     (DTB_GET_PROP_VALUES_SIZE_OF_NODE)dtb_extn_get_prop_values_size_of_node;
-  DtbExtnProtocol.FdtGetSizeOfSubnodeNames          = (DTB_GET_SIZE_OF_SUBNODE_NAMES)dtb_extn_get_size_of_subnode_names;
-  DtbExtnProtocol.FdtGetSubnodeNames                = (DTB_GET_SUBNODE_NAMES)dtb_extn_get_subnode_names;
-  DtbExtnProtocol.FdtNodeCmp                        = (DTB_NODE_CMP)dtb_extn_node_cmp;
-  DtbExtnProtocol.FdtNodeCopy                       = (DTB_NODE_COPY)dtb_extn_node_copy;
-  DtbExtnProtocol.FdtGetBooleanProp                 = (DTB_GET_BOOLEAN_PROP)dtb_extn_get_boolean_prop;
-  DtbExtnProtocol.FdtGetPropSize                    = (DTB_GET_PROP_SIZE)dtb_extn_get_prop_size;
-  DtbExtnProtocol.FdtGetStringPropList              = (DTB_GET_STRING_PROP_LIST)dtb_extn_get_string_prop_list;
-  DtbExtnProtocol.FdtGetUint32Prop                  = (DTB_GET_UINT32_PROP)dtb_extn_get_uint32_prop;
-  DtbExtnProtocol.FdtGetUint32PropList              = (DTB_GET_UINT32_PROP_LIST)dtb_extn_get_uint32_prop_list;
-  DtbExtnProtocol.FdtGetUint32PropListSlice         = (DTB_GET_UINT32_PROP_LIST_SLICE)dtb_extn_get_uint32_prop_list_slice;
-  DtbExtnProtocol.FdtGetUint64Prop                  = (DTB_GET_UINT64_PROP)dtb_extn_get_uint64_prop;
-  DtbExtnProtocol.FdtGetUint64PropList              = (DTB_GET_UINT64_PROP_LIST)dtb_extn_get_uint64_prop_list;
-  DtbExtnProtocol.FdtGetUint8Prop                   = (DTB_GET_UINT8_PROP)dtb_extn_get_uint8_prop;
-  DtbExtnProtocol.FdtGetUint8PropList               = (DTB_GET_UINT8_PROP_LIST)dtb_extn_get_uint8_prop_list;
-  DtbExtnProtocol.FdtGetUint8PropListSlice          = (DTB_GET_UINT8_PROP_LIST_SLICE)dtb_extn_get_uint8_prop_list_slice;
-  DtbExtnProtocol.FdtGetUint16Prop                  = (DTB_GET_UINT16_PROP)dtb_extn_get_uint16_prop;
-  DtbExtnProtocol.FdtGetUint16PropList              = (DTB_GET_UINT16_PROP_LIST)dtb_extn_get_uint16_prop_list;
-  DtbExtnProtocol.FdtGetUint16PropListSlice         = (DTB_GET_UINT16_PROP_LIST_SLICE)dtb_extn_get_uint16_prop_list_slice;
-  DtbExtnProtocol.FdtGetCacheOfSubnodes             = (DTB_GET_CACHE_OF_SUBNODES)dtb_extn_get_cache_of_subnodes;
-  DtbExtnProtocol.FdtGetUint64PropListSlice         = (DTB_GET_UINT64_PROP_LIST_SLICE)dtb_extn_get_uint64_prop_list_slice;
-  DtbExtnProtocol.FdtSetBlobHandle                  = (DTB_SET_BLOB_HANDLE)dtb_extn_set_blob_handle;
-  DtbExtnProtocol.FdtCheckValidBlob                 = (DTB_CHECK_VALID_BLOB)dtb_extn_check_for_valid_blob;
-  DtbExtnProtocol.FdtMergeOverlay                   = (DTB_MERGE_OVERLAY)dtb_extn_merge_overlay;
-  DtbExtnProtocol.FdtGetBlobHandle                  = (DTB_GET_BLOB_HANDLE)dtb_extn_get_blob_handle;
-  DtbExtnProtocol.FdtGetBlobSize                    = (DTB_GET_BLOB_SIZE)dtb_extn_get_blob_size;
-  DtbExtnProtocol.FdtInitRootHandleForDriverById    =
+  DtbExtnProtocol.FdtGetSizeOfSubnodeNames       = (DTB_GET_SIZE_OF_SUBNODE_NAMES)dtb_extn_get_size_of_subnode_names;
+  DtbExtnProtocol.FdtGetSubnodeNames             = (DTB_GET_SUBNODE_NAMES)dtb_extn_get_subnode_names;
+  DtbExtnProtocol.FdtNodeCmp                     = (DTB_NODE_CMP)dtb_extn_node_cmp;
+  DtbExtnProtocol.FdtNodeCopy                    = (DTB_NODE_COPY)dtb_extn_node_copy;
+  DtbExtnProtocol.FdtGetBooleanProp              = (DTB_GET_BOOLEAN_PROP)dtb_extn_get_boolean_prop;
+  DtbExtnProtocol.FdtGetPropSize                 = (DTB_GET_PROP_SIZE)dtb_extn_get_prop_size;
+  DtbExtnProtocol.FdtGetStringPropList           = (DTB_GET_STRING_PROP_LIST)dtb_extn_get_string_prop_list;
+  DtbExtnProtocol.FdtGetUint32Prop               = (DTB_GET_UINT32_PROP)dtb_extn_get_uint32_prop;
+  DtbExtnProtocol.FdtGetUint32PropList           = (DTB_GET_UINT32_PROP_LIST)dtb_extn_get_uint32_prop_list;
+  DtbExtnProtocol.FdtGetUint32PropListSlice      = (DTB_GET_UINT32_PROP_LIST_SLICE)dtb_extn_get_uint32_prop_list_slice;
+  DtbExtnProtocol.FdtGetUint64Prop               = (DTB_GET_UINT64_PROP)dtb_extn_get_uint64_prop;
+  DtbExtnProtocol.FdtGetUint64PropList           = (DTB_GET_UINT64_PROP_LIST)dtb_extn_get_uint64_prop_list;
+  DtbExtnProtocol.FdtGetUint8Prop                = (DTB_GET_UINT8_PROP)dtb_extn_get_uint8_prop;
+  DtbExtnProtocol.FdtGetUint8PropList            = (DTB_GET_UINT8_PROP_LIST)dtb_extn_get_uint8_prop_list;
+  DtbExtnProtocol.FdtGetUint8PropListSlice       = (DTB_GET_UINT8_PROP_LIST_SLICE)dtb_extn_get_uint8_prop_list_slice;
+  DtbExtnProtocol.FdtGetUint16Prop               = (DTB_GET_UINT16_PROP)dtb_extn_get_uint16_prop;
+  DtbExtnProtocol.FdtGetUint16PropList           = (DTB_GET_UINT16_PROP_LIST)dtb_extn_get_uint16_prop_list;
+  DtbExtnProtocol.FdtGetUint16PropListSlice      = (DTB_GET_UINT16_PROP_LIST_SLICE)dtb_extn_get_uint16_prop_list_slice;
+  DtbExtnProtocol.FdtGetCacheOfSubnodes          = (DTB_GET_CACHE_OF_SUBNODES)dtb_extn_get_cache_of_subnodes;
+  DtbExtnProtocol.FdtGetUint64PropListSlice      = (DTB_GET_UINT64_PROP_LIST_SLICE)dtb_extn_get_uint64_prop_list_slice;
+  DtbExtnProtocol.FdtSetBlobHandle               = (DTB_SET_BLOB_HANDLE)dtb_extn_set_blob_handle;
+  DtbExtnProtocol.FdtCheckValidBlob              = (DTB_CHECK_VALID_BLOB)dtb_extn_check_for_valid_blob;
+  DtbExtnProtocol.FdtMergeOverlay                = (DTB_MERGE_OVERLAY)dtb_extn_merge_overlay;
+  DtbExtnProtocol.FdtGetBlobHandle               = (DTB_GET_BLOB_HANDLE)dtb_extn_get_blob_handle;
+  DtbExtnProtocol.FdtGetBlobSize                 = (DTB_GET_BLOB_SIZE)dtb_extn_get_blob_size;
+  DtbExtnProtocol.FdtInitRootHandleForDriverById =
     (DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_ID)dtb_extn_init_root_handle_for_driver_by_id;
-  DtbExtnProtocol.FdtGetNodeHandleByBlob            = (DTB_GET_NODE_HANDLE_BY_BLOB)dtb_extn_get_node_handle;
-  DtbExtnProtocol.FdtInitRootHandleForDriverByBlob  =
+  DtbExtnProtocol.FdtGetNodeHandleByBlob           = (DTB_GET_NODE_HANDLE_BY_BLOB)dtb_extn_get_node_handle;
+  DtbExtnProtocol.FdtInitRootHandleForDriverByBlob =
     (DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_BLOB)dtb_extn_init_root_handle_for_driver;
-  DtbExtnProtocol.FdtGetBoolProp                    = (DTB_GET_BOOL_PROP)dtb_extn_get_bool_prop;
+  DtbExtnProtocol.FdtGetBoolProp = (DTB_GET_BOOL_PROP)dtb_extn_get_bool_prop;
 
   //
   // The HOB data is a pointer to the protocol structure.  DtbExtnDxe reads
