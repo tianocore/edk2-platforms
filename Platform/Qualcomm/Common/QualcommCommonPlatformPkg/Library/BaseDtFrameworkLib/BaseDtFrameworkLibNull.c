@@ -76,8 +76,8 @@ INT32
 EFIAPI
 DtFrameworkGetNodeHandle (
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN     CONST VOID      *Blob,
-  IN     CHAR8           *Name
+  IN     CONST VOID            *Blob,
+  IN     CHAR8                 *Name
   )
 {
   return -DTB_ERR_NOTSUPPORTED;
@@ -113,7 +113,7 @@ INT32
 EFIAPI
 DtFrameworkInitRootHandleForDriverByBlob (
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN     CONST VOID      *Blob
+  IN     CONST VOID            *Blob
   )
 {
   return -DTB_ERR_NOTSUPPORTED;
@@ -132,7 +132,7 @@ INT32
 EFIAPI
 DtFrameworkGetCountOfSubnodes (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  OUT UINT32          *Count
+  OUT UINT32                *Count
   )
 {
   if (Count != NULL) {
@@ -157,7 +157,7 @@ EFIAPI
 DtFrameworkGetCacheOfSubnodes (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
   OUT DTB_EXTN_NODE_HANDLE  *Cache,
-  IN  UINT32          Count
+  IN  UINT32                Count
   )
 {
   return -DTB_ERR_NOTSUPPORTED;
@@ -181,12 +181,12 @@ INT32
 EFIAPI
 DtFrameworkGetReg (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CHAR8           *RegName,
-  IN  INT32           RegIndex,
-  IN  INT32           AddrCode,
-  IN  INT32           SizeCode,
-  OUT UINT64          *RegPaddr,
-  OUT UINT64          *RegSize
+  IN  CHAR8                 *RegName,
+  IN  INT32                 RegIndex,
+  IN  INT32                 AddrCode,
+  IN  INT32                 SizeCode,
+  OUT UINT64                *RegPaddr,
+  OUT UINT64                *RegSize
   )
 {
   return -DTB_ERR_NOTSUPPORTED;
@@ -206,8 +206,8 @@ INT32
 EFIAPI
 DtFrameworkGetPropSize (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT32          *Size
+  IN  CONST CHAR8           *PropName,
+  OUT UINT32                *Size
   )
 {
   if (Size != NULL) {
@@ -231,8 +231,8 @@ INT32
 EFIAPI
 DtFrameworkGetUint8Prop (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT8           *Value
+  IN  CONST CHAR8           *PropName,
+  OUT UINT8                 *Value
   )
 {
   return -DTB_ERR_NOTSUPPORTED;
@@ -252,8 +252,8 @@ INT32
 EFIAPI
 DtFrameworkGetUint32Prop (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT32          *Value
+  IN  CONST CHAR8           *PropName,
+  OUT UINT32                *Value
   )
 {
   return -DTB_ERR_NOTSUPPORTED;
@@ -274,9 +274,9 @@ INT32
 EFIAPI
 DtFrameworkGetUint32PropList (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT32          *PropList,
-  IN  UINT32          Size
+  IN  CONST CHAR8           *PropName,
+  OUT UINT32                *PropList,
+  IN  UINT32                Size
   )
 {
   return -DTB_ERR_NOTSUPPORTED;
@@ -296,8 +296,8 @@ INT32
 EFIAPI
 DtFrameworkGetUint64Prop (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT64          *Value
+  IN  CONST CHAR8           *PropName,
+  OUT UINT64                *Value
   )
 {
   return -DTB_ERR_NOTSUPPORTED;
@@ -318,9 +318,9 @@ INT32
 EFIAPI
 DtFrameworkGetStringPropList (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT CHAR8           *StringList,
-  IN  UINT32          Size
+  IN  CONST CHAR8           *PropName,
+  OUT CHAR8                 *StringList,
+  IN  UINT32                Size
   )
 {
   return -DTB_ERR_NOTSUPPORTED;
@@ -339,7 +339,7 @@ INT32
 EFIAPI
 DtFrameworkGetPropNamesSizeOfNode (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  OUT UINT32          *Size
+  OUT UINT32                *Size
   )
 {
   if (Size != NULL) {
@@ -363,8 +363,8 @@ INT32
 EFIAPI
 DtFrameworkGetPropNamesOfNode (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  OUT CHAR8           *PropNames,
-  IN  UINT32          Size
+  OUT CHAR8                 *PropNames,
+  IN  UINT32                Size
   )
 {
   return -DTB_ERR_NOTSUPPORTED;

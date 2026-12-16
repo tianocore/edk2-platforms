@@ -48,7 +48,7 @@ extern EFI_GUID  gDtbExtnProtocolGuid;
   @param[in]      BlobId  Index of the blob to retrieve (see DTB_DEFAULT_BLOB_ID/DTB_MAX_BLOB_ID).
 
   @retval DTB_ERR_NOERROR  The blob handle was retrieved successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_BLOB_HANDLE)(
   IN OUT CONST VOID  **Blob,
@@ -62,11 +62,11 @@ typedef INT32 (*DTB_GET_BLOB_HANDLE)(
   @param[in, out] Size  On output, size of the device tree blob, in bytes.
 
   @retval DTB_ERR_NOERROR  The blob size was retrieved successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_BLOB_SIZE)(
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN OUT UINT32           *Size
+  IN OUT UINT32                *Size
   );
 
 /**
@@ -76,11 +76,11 @@ typedef INT32 (*DTB_GET_BLOB_SIZE)(
   @param[in]      Blob  Pointer to the device tree blob to root the handle against.
 
   @retval DTB_ERR_NOERROR  The root handle was initialized successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_BLOB)(
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST VOID           *Blob
+  IN CONST VOID                *Blob
   );
 
 /**
@@ -91,7 +91,7 @@ typedef INT32 (*DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_BLOB)(
   @param[in, out] Node  On output, node handle initialized to the root node of the default blob.
 
   @retval DTB_ERR_NOERROR  The root handle was initialized successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_INIT_ROOT_HANDLE_FOR_DRIVER)(
   IN OUT DTB_EXTN_NODE_HANDLE  *Node
@@ -104,11 +104,11 @@ typedef INT32 (*DTB_INIT_ROOT_HANDLE_FOR_DRIVER)(
   @param[in]      BlobId  Index of the registered blob to root the handle against.
 
   @retval DTB_ERR_NOERROR  The root handle was initialized successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_ID)(
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN INT32                BlobId
+  IN INT32                     BlobId
   );
 
 /**
@@ -122,7 +122,7 @@ typedef INT32 (*DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_ID)(
   @param[in] BlobId  Index under which to register the blob.
 
   @retval DTB_ERR_NOERROR  The blob handle was registered successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_SET_BLOB_HANDLE)(
   IN CONST VOID  *Blob,
@@ -137,7 +137,7 @@ typedef INT32 (*DTB_SET_BLOB_HANDLE)(
   @param[in] Size  Size of Blob, in bytes.
 
   @retval DTB_ERR_NOERROR  Blob is a valid device tree blob of at least Size bytes.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_CHECK_VALID_BLOB)(
   IN CONST VOID  *Blob,
@@ -156,14 +156,14 @@ typedef INT32 (*DTB_CHECK_VALID_BLOB)(
   @param[out] Index   On output, zero-based index of TName within the string-list property.
 
   @retval DTB_ERR_NOERROR  TName was found and Index was updated.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason
-                              (e.g. -FDT_ERR_NOTFOUND if TName is not present in the list).
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason
+                           (e.g. -FDT_ERR_NOTFOUND if TName is not present in the list).
 **/
 typedef INT32 (*DTB_GET_NAME_INDEX)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PName,
-  IN CHAR8            *TName,
-  OUT INT32           *Index
+  IN CONST CHAR8           *PName,
+  IN CHAR8                 *TName,
+  OUT INT32                *Index
   );
 
 /**
@@ -174,11 +174,11 @@ typedef INT32 (*DTB_GET_NAME_INDEX)(
   @param[in]      Compatible  Compatible string to search for.
 
   @retval DTB_ERR_NOERROR  A matching node was found and Node was updated.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_NEXT_NODE_HANDLE_FOR_COMPATIBLE)(
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8          *Compatible
+  IN CONST CHAR8               *Compatible
   );
 
 /**
@@ -198,16 +198,16 @@ typedef INT32 (*DTB_GET_NEXT_NODE_HANDLE_FOR_COMPATIBLE)(
   @param[in, out] RegSize    On output, size decoded from the selected reg entry, or 0 if SizeCode is DTB_REG_SIZE_NIL.
 
   @retval DTB_ERR_NOERROR  The reg entry was decoded successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_REG)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CHAR8            *RegName,
-  IN INT32            RegIndex,
-  IN INT32            AddrCode,
-  IN INT32            SizeCode,
-  IN OUT UINT64       *RegPaddr,
-  IN OUT UINT64       *RegSize
+  IN CHAR8                 *RegName,
+  IN INT32                 RegIndex,
+  IN INT32                 AddrCode,
+  IN INT32                 SizeCode,
+  IN OUT UINT64            *RegPaddr,
+  IN OUT UINT64            *RegSize
   );
 
 /**
@@ -217,11 +217,11 @@ typedef INT32 (*DTB_GET_REG)(
   @param[in, out] Count  On output, number of immediate subnodes of Node.
 
   @retval DTB_ERR_NOERROR  Count was updated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_COUNT_OF_SUBNODES)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN OUT UINT32       *Count
+  IN OUT UINT32            *Count
   );
 
 /**
@@ -232,12 +232,12 @@ typedef INT32 (*DTB_GET_COUNT_OF_SUBNODES)(
   @param[in]      Name  Name of the node to look up.
 
   @retval DTB_ERR_NOERROR  Node was found and the handle was initialized.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_NODE_HANDLE_BY_BLOB)(
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST VOID           *Blob,
-  IN CHAR8                *Name
+  IN CONST VOID                *Blob,
+  IN CHAR8                     *Name
   );
 
 /**
@@ -249,11 +249,11 @@ typedef INT32 (*DTB_GET_NODE_HANDLE_BY_BLOB)(
   @param[in]      Name  Name of the node to look up.
 
   @retval DTB_ERR_NOERROR  Node was found and the handle was initialized.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_NODE_HANDLE)(
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN CHAR8                *Name
+  IN CHAR8                     *Name
   );
 
 /**
@@ -263,7 +263,7 @@ typedef INT32 (*DTB_GET_NODE_HANDLE)(
   @param[in, out] Pnode  On output, node handle for the parent of Node.
 
   @retval DTB_ERR_NOERROR  Pnode was initialized successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_PARENT_NODE)(
   IN DTB_EXTN_NODE_HANDLE      *Node,
@@ -278,11 +278,11 @@ typedef INT32 (*DTB_GET_PARENT_NODE)(
   @param[in, out] Pnode    On output, node handle for the node identified by Phandle.
 
   @retval DTB_ERR_NOERROR  Pnode was initialized successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_PHANDLE_NODE)(
   IN DTB_EXTN_NODE_HANDLE      *Node,
-  IN UINT32               Phandle,
+  IN UINT32                    Phandle,
   IN OUT DTB_EXTN_NODE_HANDLE  *Pnode
   );
 
@@ -294,12 +294,12 @@ typedef INT32 (*DTB_GET_PHANDLE_NODE)(
   @param[in]      Size       Size of the PropNames buffer, in bytes (see FdtGetPropNamesSizeOfNode).
 
   @retval DTB_ERR_NOERROR  PropNames was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_PROP_NAMES_OF_NODE)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN OUT CHAR8        *PropNames,
-  IN UINT32           Size
+  IN OUT CHAR8             *PropNames,
+  IN UINT32                Size
   );
 
 /**
@@ -309,11 +309,11 @@ typedef INT32 (*DTB_GET_PROP_NAMES_OF_NODE)(
   @param[in] Size  On output, required buffer size, in bytes, for FdtGetPropNamesOfNode.
 
   @retval DTB_ERR_NOERROR  Size was updated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_PROP_NAMES_SIZE_OF_NODE)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN UINT32           *Size
+  IN UINT32                *Size
   );
 
 /**
@@ -332,19 +332,19 @@ typedef INT32 (*DTB_GET_PROP_NAMES_SIZE_OF_NODE)(
   @param[in, out] PackedPropValues    Buffer to receive the packed property values.
   @param[in]      Size                Size of the PackedPropValues buffer, in bytes.
 
-  @retval 0                            Success.
-  @retval -DTB_ERR_NULLPTR          A required pointer argument was NULL.
-  @retval -DTB_ERR_NILVALUE         A property value's size is 0.
-  @retval -DTB_ERR_SDNULL           Failed to get the address of a property value in the blob.
-  @retval -DTB_ERR_TRUNCATED        Size is smaller than the total size of the node's properties.
-  @retval -DTB_ERR_BADFORMAT        Format contains a letter outside the documented set.
-  @retval -FDT_ERR_BADOFFSET           The underlying FdtLib call encountered an out-of-bounds offset.
+  @retval 0                   Success.
+  @retval -DTB_ERR_NULLPTR    A required pointer argument was NULL.
+  @retval -DTB_ERR_NILVALUE   A property value's size is 0.
+  @retval -DTB_ERR_SDNULL     Failed to get the address of a property value in the blob.
+  @retval -DTB_ERR_TRUNCATED  Size is smaller than the total size of the node's properties.
+  @retval -DTB_ERR_BADFORMAT  Format contains a letter outside the documented set.
+  @retval -FDT_ERR_BADOFFSET  The underlying FdtLib call encountered an out-of-bounds offset.
 **/
 typedef INT32 (*DTB_GET_PROP_VALUES_OF_NODE)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CHAR8            *Format,
-  IN OUT VOID         *PackedPropValues,
-  IN UINT32           Size
+  IN CHAR8                 *Format,
+  IN OUT VOID              *PackedPropValues,
+  IN UINT32                Size
   );
 
 /**
@@ -354,11 +354,11 @@ typedef INT32 (*DTB_GET_PROP_VALUES_OF_NODE)(
   @param[in, out] Size  On output, required buffer size, in bytes, for FdtGetPropValuesOfNode.
 
   @retval DTB_ERR_NOERROR  Size was updated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_PROP_VALUES_SIZE_OF_NODE)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN OUT UINT32       *Size
+  IN OUT UINT32            *Size
   );
 
 /**
@@ -369,12 +369,12 @@ typedef INT32 (*DTB_GET_PROP_VALUES_SIZE_OF_NODE)(
   @param[in]      Count      Number of entries in the NameSizes array (see FdtGetCountOfSubnodes).
 
   @retval DTB_ERR_NOERROR  NameSizes was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_SIZE_OF_SUBNODE_NAMES)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN OUT UINT32       *NameSizes,
-  IN UINT32           Count
+  IN OUT UINT32            *NameSizes,
+  IN UINT32                Count
   );
 
 /**
@@ -385,12 +385,12 @@ typedef INT32 (*DTB_GET_SIZE_OF_SUBNODE_NAMES)(
   @param[in]      Size   Size of the Names buffer, in bytes.
 
   @retval DTB_ERR_NOERROR  Names was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_SUBNODE_NAMES)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN OUT VOID         *Names,
-  IN UINT32           Size
+  IN OUT VOID              *Names,
+  IN UINT32                Size
   );
 
 /**
@@ -399,10 +399,10 @@ typedef INT32 (*DTB_GET_SUBNODE_NAMES)(
   @param[in] NodeA  Pointer to the first node handle to compare.
   @param[in] NodeB  Pointer to the second node handle to compare.
 
-  @retval 0                            NodeA and NodeB refer to the same node.
-  @retval -DTB_ERR_NODE_DIFFERENT   NodeA and NodeB refer to different nodes.
-  @retval Others                       A negative DTB_ERR_ (or underlying libfdt) error code
-                                        indicating the failure reason (e.g. a NULL node pointer).
+  @retval 0                        NodeA and NodeB refer to the same node.
+  @retval -DTB_ERR_NODE_DIFFERENT  NodeA and NodeB refer to different nodes.
+  @retval Others                   A negative DTB_ERR_ (or underlying libfdt) error code
+                                   indicating the failure reason (e.g. a NULL node pointer).
 **/
 typedef INT32 (*DTB_NODE_CMP)(
   IN DTB_EXTN_NODE_HANDLE  *NodeA,
@@ -416,7 +416,7 @@ typedef INT32 (*DTB_NODE_CMP)(
   @param[in]      Src  Pointer to the source node handle to copy from.
 
   @retval DTB_ERR_NOERROR  Dst was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_NODE_COPY)(
   IN OUT DTB_EXTN_NODE_HANDLE  *Dst,
@@ -434,12 +434,12 @@ typedef INT32 (*DTB_NODE_COPY)(
   @param[in, out] Value     On output, non-zero property value (unmodified if the property is zero-length).
 
   @retval DTB_ERR_NOERROR  The call completed successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_BOOLEAN_PROP)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT32       *Value
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT32            *Value
   );
 
 /**
@@ -452,12 +452,12 @@ typedef INT32 (*DTB_GET_BOOLEAN_PROP)(
   @param[in] PropName  Name of the property to check for.
 
   @retval DTB_ERR_NOERROR  PropName is present on Node.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason
-                              (e.g. the property is not present).
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason
+                           (e.g. the property is not present).
 **/
 typedef INT32 (*DTB_GET_BOOL_PROP)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName
+  IN CONST CHAR8           *PropName
   );
 
 /**
@@ -468,12 +468,12 @@ typedef INT32 (*DTB_GET_BOOL_PROP)(
   @param[in, out] Size      On output, size of the property value, in bytes.
 
   @retval DTB_ERR_NOERROR  Size was updated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_PROP_SIZE)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT32       *Size
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT32            *Size
   );
 
 /**
@@ -485,13 +485,13 @@ typedef INT32 (*DTB_GET_PROP_SIZE)(
   @param[in]      Size        Size of the StringList buffer, in bytes (see FdtGetPropSize).
 
   @retval DTB_ERR_NOERROR  StringList was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_STRING_PROP_LIST)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT CHAR8        *StringList,
-  IN UINT32           Size
+  IN CONST CHAR8           *PropName,
+  IN OUT CHAR8             *StringList,
+  IN UINT32                Size
   );
 
 /**
@@ -506,12 +506,12 @@ typedef INT32 (*DTB_GET_STRING_PROP_LIST)(
   @param[in, out] Value     On output, property value (unmodified if the property is zero-length).
 
   @retval DTB_ERR_NOERROR  The call completed successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_UINT32_PROP)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT32       *Value
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT32            *Value
   );
 
 /**
@@ -523,13 +523,13 @@ typedef INT32 (*DTB_GET_UINT32_PROP)(
   @param[in]      Size      Size of the PropList buffer, in bytes (see FdtGetPropSize).
 
   @retval DTB_ERR_NOERROR  PropList was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_UINT32_PROP_LIST)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT32       *PropList,
-  IN UINT32           Size
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT32            *PropList,
+  IN UINT32                Size
   );
 
 /**
@@ -542,14 +542,14 @@ typedef INT32 (*DTB_GET_UINT32_PROP_LIST)(
   @param[in]      Count     Number of values to extract.
 
   @retval DTB_ERR_NOERROR  PropList was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_UINT32_PROP_LIST_SLICE)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT32       *PropList,
-  IN UINT32           Index,
-  IN UINT32           Count
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT32            *PropList,
+  IN UINT32                Index,
+  IN UINT32                Count
   );
 
 /**
@@ -564,12 +564,12 @@ typedef INT32 (*DTB_GET_UINT32_PROP_LIST_SLICE)(
   @param[in, out] Value     On output, property value (unmodified if the property is zero-length).
 
   @retval DTB_ERR_NOERROR  The call completed successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_UINT64_PROP)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT64       *Value
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT64            *Value
   );
 
 /**
@@ -581,13 +581,13 @@ typedef INT32 (*DTB_GET_UINT64_PROP)(
   @param[in]      Size      Size of the PropList buffer, in bytes (see FdtGetPropSize).
 
   @retval DTB_ERR_NOERROR  PropList was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_UINT64_PROP_LIST)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT64       *PropList,
-  IN UINT32           Size
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT64            *PropList,
+  IN UINT32                Size
   );
 
 /**
@@ -602,12 +602,12 @@ typedef INT32 (*DTB_GET_UINT64_PROP_LIST)(
   @param[in, out] Value     On output, property value (unmodified if the property is zero-length).
 
   @retval DTB_ERR_NOERROR  The call completed successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_UINT8_PROP)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT8        *Value
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT8             *Value
   );
 
 /**
@@ -619,13 +619,13 @@ typedef INT32 (*DTB_GET_UINT8_PROP)(
   @param[in]      Size      Size of the PropList buffer, in bytes (see FdtGetPropSize).
 
   @retval DTB_ERR_NOERROR  PropList was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_UINT8_PROP_LIST)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT8        *PropList,
-  IN UINT32           Size
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT8             *PropList,
+  IN UINT32                Size
   );
 
 /**
@@ -638,14 +638,14 @@ typedef INT32 (*DTB_GET_UINT8_PROP_LIST)(
   @param[in]      Count     Number of values to extract.
 
   @retval DTB_ERR_NOERROR  PropList was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_UINT8_PROP_LIST_SLICE)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT8        *PropList,
-  IN UINT32           Index,
-  IN UINT32           Count
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT8             *PropList,
+  IN UINT32                Index,
+  IN UINT32                Count
   );
 
 /**
@@ -660,12 +660,12 @@ typedef INT32 (*DTB_GET_UINT8_PROP_LIST_SLICE)(
   @param[in, out] Value     On output, property value (unmodified if the property is zero-length).
 
   @retval DTB_ERR_NOERROR  The call completed successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_UINT16_PROP)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT16       *Value
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT16            *Value
   );
 
 /**
@@ -677,13 +677,13 @@ typedef INT32 (*DTB_GET_UINT16_PROP)(
   @param[in]      Size      Size of the PropList buffer, in bytes (see FdtGetPropSize).
 
   @retval DTB_ERR_NOERROR  PropList was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_UINT16_PROP_LIST)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT16       *PropList,
-  IN UINT32           Size
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT16            *PropList,
+  IN UINT32                Size
   );
 
 /**
@@ -696,14 +696,14 @@ typedef INT32 (*DTB_GET_UINT16_PROP_LIST)(
   @param[in]      Count     Number of values to extract.
 
   @retval DTB_ERR_NOERROR  PropList was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_UINT16_PROP_LIST_SLICE)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT16       *PropList,
-  IN UINT32           Index,
-  IN UINT32           Count
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT16            *PropList,
+  IN UINT32                Index,
+  IN UINT32                Count
   );
 
 /**
@@ -717,12 +717,12 @@ typedef INT32 (*DTB_GET_UINT16_PROP_LIST_SLICE)(
   @param[in]      Count  Number of entries in the Cache array (see FdtGetCountOfSubnodes).
 
   @retval DTB_ERR_NOERROR  Cache was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_CACHE_OF_SUBNODES)(
   IN DTB_EXTN_NODE_HANDLE      *Node,
   IN OUT DTB_EXTN_NODE_HANDLE  *Cache,
-  IN UINT32               Count
+  IN UINT32                    Count
   );
 
 /**
@@ -735,14 +735,14 @@ typedef INT32 (*DTB_GET_CACHE_OF_SUBNODES)(
   @param[in]      Count     Number of values to extract.
 
   @retval DTB_ERR_NOERROR  PropList was populated successfully.
-  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_GET_UINT64_PROP_LIST_SLICE)(
   IN DTB_EXTN_NODE_HANDLE  *Node,
-  IN CONST CHAR8      *PropName,
-  IN OUT UINT64       *PropList,
-  IN UINT32           Index,
-  IN UINT32           Count
+  IN CONST CHAR8           *PropName,
+  IN OUT UINT64            *PropList,
+  IN UINT32                Index,
+  IN UINT32                Count
   );
 
 /**
@@ -760,9 +760,9 @@ typedef INT32 (*DTB_GET_UINT64_PROP_LIST_SLICE)(
   @param[in]      MergeSize    Size of the MergeBlob buffer, in bytes; must be large enough
                                 to hold PrimaryBlob grown by the contents of OverlayBlob.
 
-  @retval DTB_ERR_NOERROR   The overlay was merged successfully.
+  @retval DTB_ERR_NOERROR     The overlay was merged successfully.
   @retval -DTB_ERR_BUF2SMALL  MergeBlob is not large enough to hold the merged blob.
-  @retval Others               A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
+  @retval Others              A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
 **/
 typedef INT32 (*DTB_MERGE_OVERLAY)(
   IN CONST VOID  *PrimaryBlob,
