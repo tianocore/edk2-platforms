@@ -48,6 +48,7 @@
 
 [FixedPcd]
   gAmdMinBoardPkgTokenSpaceGuid.PcdAmdSmramAreaSize                 ## CONSUMES
+  gAmdMinBoardPkgTokenSpaceGuid.PcdAmdApobAddr                      ## CONSUMES
   gPcAtChipsetPkgTokenSpaceGuid.PcdHpetBaseAddress                  ## CONSUMES
   gMinPlatformPkgTokenSpaceGuid.PcdIoApicAddress                    ## CONSUMES
   gEfiSecurityPkgTokenSpaceGuid.PcdTpmBaseAddress                   ## CONSUMES

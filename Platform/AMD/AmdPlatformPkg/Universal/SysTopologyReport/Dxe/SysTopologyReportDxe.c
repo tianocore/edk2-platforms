@@ -37,6 +37,85 @@ STATIC CHAR8  *ErrorCorrectionTypes[] = {
   "CRC"               // 0x07
 };
 
+STATIC CONST NVME_VENDOR_ID_MAP  mNvmeVendorIdMap[] = {
+  { 0x144D, "Samsung"  },
+  { 0x1C5C, "SK hynix" },
+  { 0x1E0F, "KIOXIA"   },
+  { 0x1344, "Micron"   },
+  { 0x8086, "Intel"    },
+  { 0x15B7, "SanDisk"  },
+  { 0x1C58, "HGST"     },
+  { 0x1BB1, "Seagate"  },
+  { 0xFFFF, "Unknown"  }  // Fallback entry. Must remain last; the Vid search skips it.
+};
+
+/// SMBIOS Type 17 FormFactor field string table (indexed by FormFactor byte value).
+/// Used as fallback for form factors not explicitly handled in BaseModuleType logic.
+STATIC CHAR8  *MemoryFormFactorStrings[] = {
+  "Unknown",            // 0x00 (not defined by SMBIOS; padding)
+  "Other",              // 0x01
+  "Unknown",            // 0x02
+  "SIMM",               // 0x03
+  "SIP",                // 0x04
+  "Chip",               // 0x05
+  "DIP",                // 0x06
+  "ZIP",                // 0x07
+  "ProprietaryCard",    // 0x08
+  "DIMM",               // 0x09
+  "TSOP",               // 0x0A
+  "RowOfChips",         // 0x0B
+  "RIMM",               // 0x0C
+  "SODIMM",             // 0x0D
+  "SRIMM",              // 0x0E
+  "FBDIMM",             // 0x0F
+  "Die",                // 0x10
+  "CAMM2",              // 0x11
+  "CuDIMM",             // 0x12
+  "CsoDIMM",            // 0x13
+};
+
+/// SMBIOS Type 17 MemoryType field string table (indexed by MemoryType byte value).
+STATIC CHAR8  *MemoryDeviceTypeStrings[] = {
+  "Unknown",                     // 0x00
+  "Other",                       // 0x01
+  "Unknown",                     // 0x02
+  "DRAM",                        // 0x03
+  "EDRAM",                       // 0x04
+  "VRAM",                        // 0x05
+  "SRAM",                        // 0x06
+  "RAM",                         // 0x07
+  "ROM",                         // 0x08
+  "Flash",                       // 0x09
+  "EEPROM",                      // 0x0A
+  "FEPROM",                      // 0x0B
+  "EPROM",                       // 0x0C
+  "CDRAM",                       // 0x0D
+  "3DRAM",                       // 0x0E
+  "SDRAM",                       // 0x0F
+  "SGRAM",                       // 0x10
+  "RDRAM",                       // 0x11
+  "DDR",                         // 0x12
+  "DDR2",                        // 0x13
+  "DDR2 FBDIMM",                 // 0x14
+  "Reserved",                    // 0x15
+  "Reserved",                    // 0x16
+  "Reserved",                    // 0x17
+  "DDR3",                        // 0x18
+  "FBD2",                        // 0x19
+  "DDR4",                        // 0x1A
+  "LPDDR",                       // 0x1B
+  "LPDDR2",                      // 0x1C
+  "LPDDR3",                      // 0x1D
+  "LPDDR4",                      // 0x1E
+  "Logical non-volatile device", // 0x1F
+  "HBM",                         // 0x20
+  "HBM2",                        // 0x21
+  "DDR5",                        // 0x22
+  "LPDDR5",                      // 0x23
+  "HBM3",                        // 0x24
+  "MR-DIMM",                     // 0x25
+};
+
 /**
   Create and initialize a system topology report context.
 
@@ -790,6 +869,30 @@ AddString (
 }
 
 /**
+  Resolve an NVMe controller's PCI Vendor ID to a manufacturer name.
+
+  @param[in] Vid  PCI Vendor ID from NVME_ADMIN_CONTROLLER_DATA.Vid.
+
+  @retval Manufacturer name, or "Unknown" if the Vid is not recognized.
+**/
+CONST CHAR8 *
+GetNvmeManufacturerName (
+  IN UINT16  Vid
+  )
+{
+  UINTN  Index;
+
+  // Scan all predefined pairs. Return "Unknown" (the last element) if no match is found.
+  for (Index = 0; Index < (ARRAY_SIZE (mNvmeVendorIdMap) - 1); Index++) {
+    if (mNvmeVendorIdMap[Index].Vid == Vid) {
+      break;
+    }
+  }
+
+  return mNvmeVendorIdMap[Index].Name;
+}
+
+/**
   Collect NVMe drive information and add it to the report.
 
   @param[in] Report Pointer to the system topology report context.
@@ -846,7 +949,7 @@ CollectNvmeDrives (
         CreateStorageEntry (&Entry);
         Storage = Entry.Storage;
 
-        Storage->MediaType = NvmeStorage;
+        Storage->MediaType = SsdStorage;
 
         Status = AddString (
                    (SYS_TOPOLOGY_ENTRY_CONTEXT *)&Entry,
@@ -867,6 +970,13 @@ CollectNvmeDrives (
                    &(Storage->FirmwareVersion),
                    (CHAR8 *)ControllerData.Fr,
                    8
+                   );
+
+        Status = AddString (
+                   (SYS_TOPOLOGY_ENTRY_CONTEXT *)&Entry,
+                   &(Storage->Manufacturer),
+                   (CHAR8 *)GetNvmeManufacturerName (ControllerData.Vid),
+                   NVME_MANUFACTURER_NAME_LENGTH
                    );
 
         CopyMem ((UINT8 *)&Storage->CapacityBytes, ControllerData.Tnvmcap, 8);
@@ -1006,7 +1116,15 @@ CollectSataDrives (
       CreateStorageEntry (&Entry);
       Storage = Entry.Storage;
 
-      Storage->MediaType = SataStorage;
+      if (IdentifyData.nominal_media_rotation_rate == 0x0001) {
+        // ATA word 217 == 1 indicates a non-rotating (solid state) device.
+        Storage->MediaType = SsdStorage;
+      } else if ((IdentifyData.additional_supported & 0x3) != 0) {
+        // ATA word 69 bits 0:1 report a zoned (ACS-4 SMR) device model.
+        Storage->MediaType = SmrStorage;
+      } else {
+        Storage->MediaType = HddStorage;
+      }
 
       FixSataStr (IdentifyData.ModelName, 40);
       FixSataStr (IdentifyData.SerialNo, 20);
@@ -1262,12 +1380,50 @@ CollectSmbiosMemoryDevices (
     // PartNumber
     SourceStr          = GetSmbiosStringWithDefault (StringPtr, MemoryDevice->PartNumber, UnknownPn);
     Memory->PartNumber = AllocateCopyPool (AsciiStrSize (SourceStr), SourceStr);
-    // BaseModuleType
-    Memory->BaseModuleType = AllocateCopyPool (AsciiStrSize ("RDIMM"), "RDIMM");
+    // BaseModuleType - derived from SMBIOS FormFactor and TypeDetail fields
+    {
+      CHAR8  *BaseModStr;
+
+      if (MemoryDevice->FormFactor == MemoryFormFactorCamm) {
+        BaseModStr = "CAMM2";
+      } else if (MemoryDevice->FormFactor == MemoryFormFactorSodimm) {
+        if (MemoryDevice->TypeDetail.Registered) {
+          BaseModStr = "RSODIMM";
+        } else {
+          BaseModStr = "SODIMM";
+        }
+      } else if (MemoryDevice->FormFactor == MemoryFormFactorDimm) {
+        if (MemoryDevice->TypeDetail.LrDimm) {
+          BaseModStr = "LRDIMM";
+        } else if (MemoryDevice->TypeDetail.Registered) {
+          BaseModStr = "RDIMM";
+        } else {
+          BaseModStr = "UDIMM";
+        }
+      } else if ((MemoryDevice->FormFactor > 0) &&
+                 (MemoryDevice->FormFactor < ARRAY_SIZE (MemoryFormFactorStrings)))
+      {
+        BaseModStr = MemoryFormFactorStrings[MemoryDevice->FormFactor];
+      } else {
+        BaseModStr = "Unknown";
+      }
+
+      Memory->BaseModuleType = AllocateCopyPool (AsciiStrSize (BaseModStr), BaseModStr);
+    }
     // MemoryType
     Memory->MemoryType = AllocateCopyPool (AsciiStrSize ("DRAM"), "DRAM");
-    // MemoryDeviceType
-    Memory->MemoryDeviceType = AllocateCopyPool (AsciiStrSize ("DDR5"), "DDR5");
+    // MemoryDeviceType - derived from SMBIOS MemoryType field
+    {
+      CHAR8  *DevTypeStr;
+
+      if (MemoryDevice->MemoryType < ARRAY_SIZE (MemoryDeviceTypeStrings)) {
+        DevTypeStr = MemoryDeviceTypeStrings[MemoryDevice->MemoryType];
+      } else {
+        DevTypeStr = "Unknown";
+      }
+
+      Memory->MemoryDeviceType = AllocateCopyPool (AsciiStrSize (DevTypeStr), DevTypeStr);
+    }
     // FirmwareVersion
     SourceStr               = GetSmbiosStringWithDefault (StringPtr, MemoryDevice->FirmwareVersion, UnknownFw);
     Memory->FirmwareVersion = AllocateCopyPool (AsciiStrSize (SourceStr), SourceStr);

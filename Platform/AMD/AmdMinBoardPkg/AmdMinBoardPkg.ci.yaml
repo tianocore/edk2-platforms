@@ -183,7 +183,10 @@
             "lapic",
             "pciexbar",
             "pmioa",
-            "rdtsc"
+            "rdtsc",
+            "APOB",
+            "Brh",
+            "SystemMem"
         ],
         "AdditionalIncludePaths": [] # Additional paths to spell check relative to package root (wildcards supported)
     },

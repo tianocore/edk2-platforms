@@ -59,9 +59,17 @@ typedef struct _SYS_TOPOLOGY_PCIE {
 } SYS_TOPOLOGY_PCIE;
 
 typedef enum {
-  SataStorage,
-  NvmeStorage
+  SsdStorage,
+  SmrStorage,
+  HddStorage
 } MEDIA_TYPE;
+
+#define NVME_MANUFACTURER_NAME_LENGTH  40
+
+typedef struct _NVME_VENDOR_ID_MAP {
+  UINT16    Vid;
+  CHAR8     Name[NVME_MANUFACTURER_NAME_LENGTH];
+} NVME_VENDOR_ID_MAP;
 
 typedef struct _SYS_TOPOLOGY_STORAGE {
   UINT8     Type;
@@ -73,7 +81,8 @@ typedef struct _SYS_TOPOLOGY_STORAGE {
   UINT16    ModelName;
   UINT16    SerialNumber;
   UINT16    FirmwareVersion;
-  UINT8     Reserved[11];
+  UINT16    Manufacturer;
+  UINT8     Reserved[9];
   CHAR8     Strings[1];
 } SYS_TOPOLOGY_STORAGE;
 
