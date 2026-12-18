@@ -16,6 +16,13 @@ VTD_ACCESS_REQUEST                      *mAccessRequest = NULL;
 UINTN                                   mAccessRequestCount = 0;
 UINTN                                   mAccessRequestMaxCount = 0;
 
+//
+// TRUE once the ACPI table notification events have been registered. PCI
+// enumeration may complete more than once in a boot, so this keeps them from
+// being registered again.
+//
+STATIC BOOLEAN                          mAcpiNotificationRegistered = FALSE;
+
 /**
   Append VTd Access Request to global.
 
@@ -643,18 +650,29 @@ OnLegacyBoot (
 }
 
 /**
-  Initialize DMA protection.
+  Register the ACPI table notification events and signal them once for the case
+  that the DMAR table has already been installed.
+
+  This must only be called after PCI enumeration has completed, because
+  SetupVtd() (called from AcpiNotificationFunc) requires it.
+
+  PCI enumeration can complete more than once in a single boot (for example
+  "reconnect -r" in the UEFI shell), so only the first call registers the events.
 **/
 VOID
-InitializeDmaProtection (
+RegisterAcpiNotification (
   VOID
   )
 {
   EFI_STATUS  Status;
-  EFI_EVENT   ExitBootServicesEvent;
-  EFI_EVENT   LegacyBootEvent;
   EFI_EVENT   EventAcpi10;
   EFI_EVENT   EventAcpi20;
+
+  if (mAcpiNotificationRegistered) {
+    return;
+  }
+
+  mAcpiNotificationRegistered = TRUE;
 
   Status = gBS->CreateEventEx (
                   EVT_NOTIFY_SIGNAL,
@@ -682,6 +700,79 @@ InitializeDmaProtection (
   //
   gBS->SignalEvent (EventAcpi20);
   gBS->SignalEvent (EventAcpi10);
+}
+
+/**
+  Notification function of PCI enumeration complete.
+
+  Once PCI enumeration has completed, start watching for the DMAR ACPI table.
+  This is also signaled once at driver start, so it must tolerate the protocol
+  not being installed yet.
+
+  @param  Event        Event whose notification function is being invoked.
+  @param  Context      Pointer to the notification function's context.
+**/
+VOID
+EFIAPI
+PciEnumerationCompleteNotificationFunc (
+  IN EFI_EVENT        Event,
+  IN VOID             *Context
+  )
+{
+  EFI_STATUS  Status;
+  VOID        *PciEnumerationComplete;
+
+  Status = gBS->LocateProtocol (
+                  &gEfiPciEnumerationCompleteProtocolGuid,
+                  NULL,
+                  &PciEnumerationComplete
+                  );
+  if (EFI_ERROR (Status)) {
+    return;
+  }
+
+  //
+  // Only the first completed enumeration is needed. Stop watching the protocol
+  // so later enumerations don't invoke this again.
+  //
+  gBS->CloseEvent (Event);
+  RegisterAcpiNotification ();
+}
+
+/**
+  Initialize DMA protection.
+**/
+VOID
+InitializeDmaProtection (
+  VOID
+  )
+{
+  EFI_STATUS  Status;
+  EFI_EVENT   ExitBootServicesEvent;
+  EFI_EVENT   LegacyBootEvent;
+  EFI_EVENT   PciEnumerationCompleteEvent;
+  VOID        *Registration;
+
+  //
+  // SetupVtd() requires PCI enumeration to be completed, so only watch the ACPI
+  // tables once it is. Always register for the protocol and signal the event
+  // once: the notification checks whether the protocol is installed, which
+  // covers both an enumeration that is already done and one that is still to
+  // come. This keeps a DMAR table that is installed before PCI enumeration (for
+  // example one published from the ACPI silicon HOB) from triggering SetupVtd()
+  // too early.
+  //
+  PciEnumerationCompleteEvent = EfiCreateProtocolNotifyEvent (
+                                  &gEfiPciEnumerationCompleteProtocolGuid,
+                                  VTD_TPL_LEVEL,
+                                  PciEnumerationCompleteNotificationFunc,
+                                  NULL,
+                                  &Registration
+                                  );
+  ASSERT (PciEnumerationCompleteEvent != NULL);
+  if (PciEnumerationCompleteEvent != NULL) {
+    gBS->SignalEvent (PciEnumerationCompleteEvent);
+  }
 
   Status = gBS->CreateEventEx (
                   EVT_NOTIFY_SIGNAL,
