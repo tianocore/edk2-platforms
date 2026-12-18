@@ -9,6 +9,7 @@
 **/
 
 #include "SecMain.h"
+#include <Guid/RiscVSecHobData.h>
 
 /**
   Initialize the memory and CPU, setting the boot mode, and platform
@@ -57,11 +58,12 @@ SecStartup (
   )
 {
   EFI_HOB_HANDOFF_INFO_TABLE  *HobList;
-  EFI_RISCV_FIRMWARE_CONTEXT  FirmwareContext;
   EFI_STATUS                  Status;
   UINT64                      UefiMemoryBase;
   UINT64                      StackBase;
   UINT32                      StackSize;
+  RISCV_SEC_HANDOFF_DATA      SecHandoffData;
+  CONST EFI_GUID              SecHobDataGuid = RISCV_SEC_HANDOFF_HOB_GUID;
 
   SerialPortInitialize ();
 
@@ -75,9 +77,6 @@ SecStartup (
     BootHartId,
     DeviceTreeAddress
     ));
-
-  FirmwareContext.BootHartId          = BootHartId;
-  SetFirmwareContextPointer (&FirmwareContext);
 
   StackBase      = (UINT64)FixedPcdGet32 (PcdTemporaryRamBase);
   StackSize      = FixedPcdGet32 (PcdTemporaryRamSize);
@@ -95,6 +94,14 @@ SecStartup (
   SecInitializePlatform (DeviceTreeAddress);
 
   BuildStackHob (StackBase, StackSize);
+
+  //
+  // Publish the SEC hand-off data (boot hart id and FDT) so that CpuDxe,
+  // CpuTimerLib and PlatformPeim can find them in the DXE phase.
+  //
+  SecHandoffData.BootHartId = BootHartId;
+  SecHandoffData.FdtPointer = DeviceTreeAddress;
+  BuildGuidDataHob ((EFI_GUID *)&SecHobDataGuid, &SecHandoffData, sizeof (SecHandoffData));
 
   //
   // Process all libraries constructor function linked to SecMain.
