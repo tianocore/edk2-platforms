@@ -1,7 +1,7 @@
 /** @file
   Usb Debug Port library instance
 
-  Copyright (c) 2013 - 2019, Intel Corporation. All rights reserved.<BR>
+  Copyright (c) 2013 - 2026, Intel Corporation. All rights reserved.<BR>
   SPDX-License-Identifier: BSD-2-Clause-Patent
 
 **/
@@ -21,6 +21,29 @@
 #include "Usb3DebugPortLibInternal.h"
 
 GUID                      gUsb3DbgGuid =  USB3_DBG_GUID;
+
+/**
+  Check whether PEI Core has created the HOB list.
+
+  @retval TRUE   The HOB list is ready.
+  @retval FALSE  The HOB list is not ready, for example in a PEI Core library constructor.
+
+**/
+STATIC
+BOOLEAN
+IsHobListReady (
+  VOID
+  )
+{
+  CONST EFI_PEI_SERVICES  **PeiServices;
+  VOID                    *HobList;
+
+  PeiServices = GetPeiServicesTablePointer ();
+  HobList     = NULL;
+  (*PeiServices)->GetHobList (PeiServices, &HobList);
+
+  return HobList != NULL;
+}
 
 /**
   Return XHCI MMIO base address.
@@ -66,6 +89,10 @@ GetUsb3DebugPortInstance (
   USB3_DEBUG_PORT_INSTANCE               *Instance;
   EFI_PEI_HOB_POINTERS                   Hob;
   EFI_PHYSICAL_ADDRESS                   XhcMmioBase;
+
+  if (!IsHobListReady ()) {
+    return NULL;
+  }
 
   Hob.Raw = GetFirstGuidHob (&gUsb3DbgGuid);
   if (Hob.Raw == NULL) {
@@ -117,6 +144,10 @@ USB3InitializeReal (
   USB3_DEBUG_PORT_INSTANCE  UsbDbg;
   VOID                      *DataPtr;
   EFI_PEI_HOB_POINTERS      Hob;
+
+  if (!IsHobListReady ()) {
+    return RETURN_NOT_READY;
+  }
 
   //
   // USB Initilization has to be done only once. So this function should just return when
