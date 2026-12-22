@@ -95,6 +95,10 @@
 /Platform/Qemu/SbsaQemu/** @ardbiesheuvel @leiflindholm
 /Silicon/Qemu/SbsaQemu/** @ardbiesheuvel @leiflindholm
 
+# QEMU RiscVServerRef platform
+/Platform/Qemu/RiscVServerRef/** @vlsunil @tphan-qualcomm
+/Silicon/Qemu/RiscVServerRef/** @vlsunil @tphan-qualcomm
+
 # Qualcomm platforms and silicon
 /Platform/Qualcomm/** @leiflindholm @b49020 @ricardosalveti @aiyengar-qc-ext @vishalo
 /Silicon/Qualcomm/** @leiflindholm @b49020 @ricardosalveti @aiyengar-qc-ext @vishalo
