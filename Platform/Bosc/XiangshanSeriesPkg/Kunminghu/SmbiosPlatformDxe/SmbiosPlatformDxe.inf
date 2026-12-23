@@ -1,0 +1,37 @@
+## @file
+#  SMBIOS platform driver for the BOSC Xiangshan Kunminghu platform.
+#
+#  Copyright (c) 2026, hengyijiyuan. All rights reserved.<BR>
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = SmbiosPlatformDxe
+  FILE_GUID                      = 6A5B4C3D-2E1F-4A9B-8C7D-5E4F3A2B1C0D
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = SmbiosPlatformDxeEntryPoint
+
+[Sources]
+  SmbiosPlatformDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  HobLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiSmbiosProtocolGuid              ## CONSUMES
+  gFdtClientProtocolGuid              ## CONSUMES
+
+[Depex]
+  gEfiSmbiosProtocolGuid
