@@ -1,0 +1,45 @@
+## @file
+#  ACPI platform driver for the BOSC Xiangshan Kunminghu platform.
+#
+#  Copyright (c) 2026, hengyijiyuan. All rights reserved.<BR>
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = AcpiPlatformDxe
+  FILE_GUID                      = 9E1D2C3B-4A5F-4E6D-8B7C-1A2B3C4D5E6F
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = AcpiPlatformDxeEntryPoint
+
+[Sources]
+  AcpiPlatformDxe.h
+  AcpiPlatformDxe.c
+  Topology.c
+  Dsdt.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  DynamicTablesPkg/DynamicTablesPkg.dec
+
+[LibraryClasses]
+  AmlLib
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  MemoryAllocationLib
+  PrintLib
+  TimerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+
+[Protocols]
+  gEfiAcpiTableProtocolGuid           ## CONSUMES
+  gFdtClientProtocolGuid              ## CONSUMES
+
+[Depex]
+  gEfiAcpiTableProtocolGuid AND gFdtClientProtocolGuid
