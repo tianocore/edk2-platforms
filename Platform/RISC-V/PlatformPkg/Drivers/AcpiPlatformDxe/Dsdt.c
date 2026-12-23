@@ -21,6 +21,14 @@
 
 #include <Library/AmlLib/AmlLib.h>
 
+//
+// "Device Properties" _DSD UUID, used to expose the UART register access
+// width and input clock to the 8250 driver.
+//
+STATIC CONST EFI_GUID  mUartClockDsdUuid = {
+  0xDAFFD814, 0x6EBA, 0x4D8C, { 0x8A, 0x91, 0xBC, 0x9B, 0xBF, 0x4A, 0xA3, 0x01 }
+};
+
 // ---------------------------------------------------------------------------
 // Internal helpers
 // ---------------------------------------------------------------------------
@@ -390,6 +398,8 @@ AddUartDevice (
   )
 {
   AML_OBJECT_NODE_HANDLE  UartNode;
+  AML_OBJECT_NODE_HANDLE  DsdNode;
+  AML_OBJECT_NODE_HANDLE  PropPkgNode;
   EFI_STATUS              Status;
 
   Status = AmlCodeGenDevice ("COM0", SbNode, &UartNode);
@@ -410,19 +420,56 @@ AddUartDevice (
     return Status;
   }
 
+  //
+  // Declare the interrupt only when the FDT provides a valid GSI. On
+  // platforms where the UART is not wired to an APLIC/IMSIC the 8250
+  // driver falls back to polling.
+  //
   Status = AddCrsMemIrq (
              UartNode,
              Topo->UartBase,
              Topo->UartSize,
              &Topo->UartIrq,
              1,
-             TRUE
+             (Topo->UartIrq != 0)
              );
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_ERROR, "%a: AML: Failed to create _CRS resource: %r\n", __func__, Status));
+    return Status;
   }
 
-  return Status;
+  //
+  // _DSD: expose reg-shift / reg-io-width / clock-frequency so the 8250
+  // driver accesses the 32-bit registers with the correct stride and
+  // computes the right baud rate.
+  //
+  Status = AmlCodeGenNamePackage ("_DSD", UartNode, &DsdNode);
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "%a: AML: Failed to create _DSD package: %r\n", __func__, Status));
+    return Status;
+  }
+
+  Status = AmlAddDeviceDataDescriptorPackage (&mUartClockDsdUuid, DsdNode, &PropPkgNode);
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "%a: AML: Failed to create _DSD property package: %r\n", __func__, Status));
+    return Status;
+  }
+
+  if (Topo->UartClock != 0) {
+    Status = AmlAddNameIntegerPackage ("clock-frequency", Topo->UartClock, PropPkgNode);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "%a: AML: Failed to add clock-frequency: %r\n", __func__, Status));
+      return Status;
+    }
+  }
+
+  Status = AmlAddNameIntegerPackage ("reg-shift", Topo->UartRegShift, PropPkgNode);
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "%a: AML: Failed to add reg-shift: %r\n", __func__, Status));
+    return Status;
+  }
+
+  return AmlAddNameIntegerPackage ("reg-io-width", Topo->UartRegIoWidth, PropPkgNode);
 }
 
 /**
@@ -492,6 +539,76 @@ AddAplicDevices (
                );
     if (EFI_ERROR (Status)) {
       DEBUG ((DEBUG_ERROR, "%a: AML: Failed to create _CRS resource: %r\n", __func__, Status));
+      return Status;
+    }
+  }
+
+  return EFI_SUCCESS;
+}
+
+/**
+  Build virtio-mmio transport devices (LNRO0005).
+
+  @param[in]        Topo      Platform topology.
+  @param[in, out]   SbNode    The SB node to add the virtio devices to.
+
+  @retval EFI_SUCCESS         virtio devices added successfully.
+  @retval other               Error occurred adding virtio devices.
+
+**/
+STATIC
+EFI_STATUS
+AddVirtioDevices (
+  IN PLATFORM_TOPOLOGY           *Topo,
+  IN OUT AML_OBJECT_NODE_HANDLE  SbNode
+  )
+{
+  EFI_STATUS              Status;
+  UINTN                   Index;
+  CHAR8                   DevName[5];
+  AML_OBJECT_NODE_HANDLE  VirtioNode;
+
+  for (Index = 0; Index < Topo->NumVirtio; Index++) {
+    AsciiSPrint (DevName, sizeof (DevName), "VR%02X", (UINT32)Index);
+
+    Status = AmlCodeGenDevice (DevName, SbNode, &VirtioNode);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "%a: AML: Failed to create %a device: %r\n", __func__, DevName, Status));
+      return Status;
+    }
+
+    Status = AmlCodeGenNameString ("_HID", "LNRO0005", VirtioNode, NULL);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "%a: AML: Failed to create _HID LNRO0005: %r\n", __func__, Status));
+      return Status;
+    }
+
+    Status = AmlCodeGenNameInteger ("_UID", Index, VirtioNode, NULL);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "%a: AML: Failed to create _UID %u: %r\n", __func__, (UINT32)Index, Status));
+      return Status;
+    }
+
+    //
+    // The transports are cache coherent (the platform has no non-coherent
+    // DMA windows).
+    //
+    Status = AmlCodeGenNameInteger ("_CCA", 1, VirtioNode, NULL);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "%a: AML: Failed to create _CCA: %r\n", __func__, Status));
+      return Status;
+    }
+
+    Status = AddCrsMemIrq (
+               VirtioNode,
+               Topo->Virtio[Index].Base,
+               Topo->Virtio[Index].Size,
+               &Topo->Virtio[Index].Gsi,
+               1,
+               TRUE
+               );
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "%a: AML: Failed to create _CRS for %a: %r\n", __func__, DevName, Status));
       return Status;
     }
   }
@@ -969,6 +1086,22 @@ InstallDsdt (
       Status
       ));
     goto Done;
+  }
+
+  // -------------------------------------------------------------------------
+  // virtio-mmio transports — optional, present only if discovered from FDT.
+  // -------------------------------------------------------------------------
+  if (Topo->NumVirtio != 0) {
+    Status = AddVirtioDevices (Topo, SbNode);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((
+        DEBUG_ERROR,
+        "%a: AddVirtioDevices failed: %r\n",
+        __func__,
+        Status
+        ));
+      goto Done;
+    }
   }
 
   // -------------------------------------------------------------------------

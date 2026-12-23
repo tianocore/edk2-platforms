@@ -18,6 +18,8 @@
   Include
 
 [LibraryClasses]
+  ##  @libraryclass  Provide SMBIOS table construction helpers for RISC-V platforms.
+  RiscVSmbiosLib|Include/Library/RiscVSmbiosLib.h
 
 [Guids]
   gUefiRiscVPlatformPkgTokenSpaceGuid  = {0x6A67AF99, 0x4592, 0x40F8, { 0xB6, 0xBE, 0x62, 0xBC, 0xA1, 0x0D, 0xA1, 0xEC}}

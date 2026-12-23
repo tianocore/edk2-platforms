@@ -344,12 +344,14 @@ DiscoverPlatformTopology (
   BOOLEAN              FirstHart;
   UINT32               SocketIdx;
   UINTN                SatpMode;
+  BOOLEAN              BareMode;
 
   //
   // Initialize the topology structure to zero.  We'll fill in fields as we discover them.
   //
   ZeroMem (Topo, sizeof (*Topo));
 
+  BareMode = FALSE;
   SatpMode = (RiscVGetSupervisorAddressTranslationRegister () & SATP64_MODE) >> SATP64_MODE_SHIFT;
   switch (SatpMode) {
     case SATP_MODE_SV39:
@@ -360,6 +362,15 @@ DiscoverPlatformTopology (
       break;
     case SATP_MODE_SV57:
       Topo->MmuType =  EFI_ACPI_6_6_RHCT_MMU_TYPE_SV57;
+      break;
+    case SATP_MODE_OFF:
+      //
+      // Bare mode (no paging enabled): the current SATP register cannot
+      // tell us the hardware MMU capability. Leave MmuType as a placeholder
+      // and read the FDT mmu-type property in the hart loop below.
+      //
+      BareMode      = TRUE;
+      Topo->MmuType =  EFI_ACPI_6_6_RHCT_MMU_TYPE_SV39;
       break;
     default:
       DEBUG ((DEBUG_ERROR, "%a: Unsupported SATP mode %u\n", __func__, SatpMode));
@@ -451,6 +462,29 @@ DiscoverPlatformTopology (
     Topo->LocalCpuId[HartIndex] = Topo->HartsPerSocket[SocketId] - 1;
 
     if (FirstHart) {
+      if (BareMode) {
+        //
+        // In bare mode the SATP register is zero, so the MMU capability must
+        // come from the FDT mmu-type property instead.
+        //
+        Status = FdtClient->GetNodeProperty (
+                              FdtClient,
+                              CpuNode,
+                              "mmu-type",
+                              &Prop,
+                              &PropSize
+                              );
+        if (!EFI_ERROR (Status) && (PropSize > 0)) {
+          if (AsciiStrCmp ((CONST CHAR8 *)Prop, "riscv,sv39") == 0) {
+            Topo->MmuType = EFI_ACPI_6_6_RHCT_MMU_TYPE_SV39;
+          } else if (AsciiStrCmp ((CONST CHAR8 *)Prop, "riscv,sv48") == 0) {
+            Topo->MmuType = EFI_ACPI_6_6_RHCT_MMU_TYPE_SV48;
+          } else if (AsciiStrCmp ((CONST CHAR8 *)Prop, "riscv,sv57") == 0) {
+            Topo->MmuType = EFI_ACPI_6_6_RHCT_MMU_TYPE_SV57;
+          }
+        }
+      }
+
       Status = FdtClient->GetNodeProperty (
                             FdtClient,
                             CpuNode,
@@ -753,6 +787,21 @@ NextCpu:
           Topo->Intc[SocketIdx].Size       = AplicSize;
           Topo->Intc[SocketIdx].NumSources = NumSources;
           Topo->Intc[SocketIdx].GsiBase    = NumSources * SocketIdx;
+
+          //
+          // An S-mode APLIC with an "msi-parent" phandle delegates to the
+          // IMSIC (MSI mode) and therefore has no directly-wired hart IDCs.
+          //
+          Topo->Intc[SocketIdx].IsMsiMode = !EFI_ERROR (
+                                              FdtClient->GetNodeProperty (
+                                                          FdtClient,
+                                                          Node,
+                                                          "msi-parent",
+                                                          &Prop,
+                                                          &PropSize
+                                                          )
+                                              );
+
           SocketIdx++;
         }
 
@@ -824,6 +873,29 @@ NextCpu:
       if (!EFI_ERROR (Status)) {
         FdtReadFirstIrq (Prop, PropSize, TRUE, &Topo->UartIrq);
       }
+    }
+
+    //
+    // Read register access width and input clock, if present in the FDT.
+    // These are exposed to the 8250 driver via the DSDT _DSD property.
+    //
+    Topo->UartRegShift   = 0;
+    Topo->UartRegIoWidth = 1;
+    Topo->UartClock      = 0;
+
+    Status = FdtClient->GetNodeProperty (FdtClient, Node, "reg-shift", &Prop, &PropSize);
+    if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
+      Topo->UartRegShift = Fdt32ToCpu (ReadUnaligned32 (Prop));
+    }
+
+    Status = FdtClient->GetNodeProperty (FdtClient, Node, "reg-io-width", &Prop, &PropSize);
+    if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
+      Topo->UartRegIoWidth = Fdt32ToCpu (ReadUnaligned32 (Prop));
+    }
+
+    Status = FdtClient->GetNodeProperty (FdtClient, Node, "clock-frequency", &Prop, &PropSize);
+    if (!EFI_ERROR (Status) && (PropSize == sizeof (UINT32))) {
+      Topo->UartClock = Fdt32ToCpu (ReadUnaligned32 (Prop));
     }
 
     DEBUG ((
@@ -940,6 +1012,63 @@ NextCpu:
         Topo->TpmSize
         ));
     }
+  }
+
+  // -------------------------------------------------------------------------
+  // virtio-mmio transports — compatible "virtio,mmio".
+  // -------------------------------------------------------------------------
+  {
+    Topo->NumVirtio = 0;
+    Status          = FdtClient->FindCompatibleNode (FdtClient, "virtio,mmio", &Node);
+    while (!EFI_ERROR (Status) && (Topo->NumVirtio < RISCV_MAX_VIRTIO)) {
+      CONST VOID  *RegProp;
+      UINT32      RegSize;
+      UINT64      Base;
+      UINT64      Size;
+      UINT32      Gsi;
+
+      Base = 0;
+      Size = 0;
+      Gsi  = 0;
+
+      Status = FdtClient->GetNodeProperty (
+                            FdtClient,
+                            Node,
+                            "reg",
+                            &RegProp,
+                            &RegSize
+                            );
+      if (!EFI_ERROR (Status)) {
+        FdtReadReg (RegProp, RegSize, 0, &Base, &Size);
+      }
+
+      Status = FdtClient->GetNodeProperty (
+                            FdtClient,
+                            Node,
+                            "interrupts-extended",
+                            &Prop,
+                            &PropSize
+                            );
+      if (!EFI_ERROR (Status)) {
+        FdtReadFirstIrq (Prop, PropSize, TRUE, &Gsi);
+      }
+
+      if (Base != 0) {
+        Topo->Virtio[Topo->NumVirtio].Base = Base;
+        Topo->Virtio[Topo->NumVirtio].Size = Size;
+        Topo->Virtio[Topo->NumVirtio].Gsi  = Gsi;
+        Topo->NumVirtio++;
+      }
+
+      Status = FdtClient->FindNextCompatibleNode (FdtClient, "virtio,mmio", Node, &Node);
+    }
+
+    DEBUG ((
+      DEBUG_INFO,
+      "%a: %u virtio-mmio transports discovered\n",
+      __func__,
+      Topo->NumVirtio
+      ));
   }
 
   // -------------------------------------------------------------------------
@@ -1063,8 +1192,11 @@ NextCpu:
       return EFI_PROTOCOL_ERROR;
     }
   } else {
-    DEBUG ((DEBUG_ERROR, "%a: No PCIe FDT node\n", __func__));
-    return EFI_PROTOCOL_ERROR;
+    //
+    // No PCIe FDT node: this is a PCI-less platform. Leave PcieLinkGsi[]
+    // zero and let the DSDT/MCFG builders skip PCIe entirely.
+    //
+    DEBUG ((DEBUG_INFO, "%a: No PCIe FDT node, skipping interrupt-map\n", __func__));
   }
 
   if ((Topo->IommuBase != 0) && (Topo->PcieEcamBase != 0)) {
