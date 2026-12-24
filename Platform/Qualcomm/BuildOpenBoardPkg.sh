@@ -311,29 +311,19 @@ if [ "$SIGNING_TOOL" = "qtestsign" ]; then
     # qtestsign and the AArch64 tool prefix are resolved before the EDK2
     # build, so tools run during the build can use them as well.
 
-    # Convert FD binary to AArch64 ELF object
-    ${GCC_AARCH64_PREFIX}objcopy \
-        -I binary -B aarch64 -O elf64-littleaarch64 \
-        "$FD_PATH" "${FV_DIR}/edk2-elf.o" \
-        || exit_error "objcopy failed"
-
-    # Link into a proper ELF at the platform load address
-    ${GCC_AARCH64_PREFIX}ld \
-        "${FV_DIR}/edk2-elf.o" \
-        -o "$UNSIGNED_ELF" \
-        -EL \
-        -T "${WORKSPACE}/edk2-platforms/Silicon/Qualcomm/ElfPayload.lds" \
-        --defsym=ELFENTRY=${LOAD_ADDR} \
-        -Ttext=${LOAD_ADDR} \
-        || exit_error "ld failed"
-    rm -f "${FV_DIR}/edk2-elf.o"
-
-    # Sign with qtestsign
-    "$QTESTSIGN" \
-        -${QTESTSIGN_VER} aboot \
-        -o "$SIGNED_ELF" \
-        "$UNSIGNED_ELF" \
-        || exit_error "qtestsign failed"
+    # Convert the FD binary to an ELF at the platform load address and sign it.
+    python3 "${SCRIPT_DIR}/Common/Scripts/BuildElfPayload.py" \
+        --input "$FD_PATH" \
+        --output "$UNSIGNED_ELF" \
+        --signed-output "$SIGNED_ELF" \
+        --load-address "$LOAD_ADDR" \
+        --linker-script "${WORKSPACE}/edk2-platforms/Silicon/Qualcomm/ElfPayload.lds" \
+        --little-endian \
+        --tool-prefix "${GCC_AARCH64_PREFIX}" \
+        --qtestsign "$QTESTSIGN" \
+        --qtestsign-version "$QTESTSIGN_VER" \
+        --qtestsign-profile aboot \
+        || exit_error "FD ELF packaging or signing failed"
 
 fi
 
