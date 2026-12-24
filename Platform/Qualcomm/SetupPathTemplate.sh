@@ -11,10 +11,10 @@
 #
 
 # ---------------------------------------------------------------------------
-# AArch64 GCC toolchain prefix (fallback when aarch64-linux-gnu-gcc is not in PATH).
+# AArch64 GCC toolchain prefix. When set, it is used instead of auto-detection.
 # Set to the full path prefix of your local AArch64 GCC installation, e.g.:
 #   AARCH64_TOOLCHAIN_PREFIX=/opt/my-toolchain/bin/aarch64-none-elf-
-# Leave empty to skip the custom-toolchain fallback.
+# Leave empty to use the native gcc on an AArch64 host, or aarch64-linux-gnu-gcc.
 # ---------------------------------------------------------------------------
 AARCH64_TOOLCHAIN_PREFIX="${AARCH64_TOOLCHAIN_PREFIX:-}"
 

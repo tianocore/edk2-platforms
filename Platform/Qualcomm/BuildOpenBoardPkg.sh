@@ -22,23 +22,45 @@ exit_error() {
 
 # $1: optional reason shown when no toolchain is found.
 detect_gcc_aarch64_prefix() {
+    # A prefix set in the environment wins. It may be empty for a native build.
+    if [ -n "${GCC_AARCH64_PREFIX+set}" ]; then
+        export GCC_AARCH64_PREFIX
+        return 0
+    fi
+
+    if [ -n "${AARCH64_TOOLCHAIN_PREFIX:-}" ]; then
+        command -v "${AARCH64_TOOLCHAIN_PREFIX}gcc" &> /dev/null \
+            || exit_error "AARCH64_TOOLCHAIN_PREFIX is set, but ${AARCH64_TOOLCHAIN_PREFIX}gcc was not found."
+        echo "Using AARCH64_TOOLCHAIN_PREFIX: ${AARCH64_TOOLCHAIN_PREFIX}"
+        export GCC_AARCH64_PREFIX="${AARCH64_TOOLCHAIN_PREFIX}"
+        return 0
+    fi
+
     echo "Auto-detecting GCC toolchain..."
-    if command -v aarch64-linux-gnu-gcc &> /dev/null; then
+    if [ "$(uname -m)" = "aarch64" ] && command -v gcc &> /dev/null; then
+        echo "AArch64 host, using the native toolchain"
+        export GCC_AARCH64_PREFIX=
+    elif command -v aarch64-linux-gnu-gcc &> /dev/null; then
         echo "Found aarch64-linux-gnu-gcc, using GNU toolchain"
         export GCC_AARCH64_PREFIX=aarch64-linux-gnu-
-    elif [ -n "${AARCH64_TOOLCHAIN_PREFIX}" ] && [ -f "${AARCH64_TOOLCHAIN_PREFIX}gcc" ]; then
-        echo "GNU toolchain not found, using custom toolchain: ${AARCH64_TOOLCHAIN_PREFIX}"
-        export GCC_AARCH64_PREFIX="${AARCH64_TOOLCHAIN_PREFIX}"
     else
-        exit_error "${1:-No suitable GCC toolchain found.} Install aarch64-linux-gnu-gcc or set AARCH64_TOOLCHAIN_PREFIX in SetupPathTemplate.sh."
+        exit_error "${1:-No suitable GCC toolchain found.} Install gcc (AArch64 host) or aarch64-linux-gnu-gcc, or set AARCH64_TOOLCHAIN_PREFIX in SetupPathTemplate.sh."
     fi
 }
 
 setup_qtestsign() {
-    if [ ! -d "${WORKSPACE}/qtestsign" ]; then
+    if [ -n "${QTESTSIGN:-}" ]; then
+        [ -f "$QTESTSIGN" ] || exit_error "QTESTSIGN does not exist: $QTESTSIGN"
+        export QTESTSIGN
+    elif [ -f "${WORKSPACE}/qtestsign/qtestsign.py" ]; then
+        export QTESTSIGN="${WORKSPACE}/qtestsign/qtestsign.py"
+    elif [ -d "${WORKSPACE}/qtestsign" ]; then
+        exit_error "${WORKSPACE}/qtestsign exists but qtestsign.py is missing; remove it or set QTESTSIGN"
+    else
         echo "Cloning qtestsign..."
         git clone "${QTESTSIGN_REPO}" "${WORKSPACE}/qtestsign" \
             || exit_error "Failed to clone qtestsign"
+        export QTESTSIGN="${WORKSPACE}/qtestsign/qtestsign.py"
     fi
 }
 
@@ -223,6 +245,14 @@ done
 
 mkdir -p Build
 
+if [ "$TOOLCHAIN" = "GCC" ] || [ "$SIGNING_TOOL" = "qtestsign" ]; then
+    detect_gcc_aarch64_prefix
+fi
+
+if [ "$SIGNING_TOOL" = "qtestsign" ]; then
+    setup_qtestsign
+fi
+
 # -----------------------------------------------------------------------
 # Build loop (one iteration per build type)
 # -----------------------------------------------------------------------
@@ -232,8 +262,6 @@ echo ""
 echo "Building ${PKG_NAME} [${BUILD_TYPE}/${TOOLCHAIN}] with ${CORES} thread(s)..."
 
 if [ "$TOOLCHAIN" = "GCC" ]; then
-    detect_gcc_aarch64_prefix
-
     build -b "$BUILD_TYPE" -a AARCH64 \
         -t GCC \
         -p "$DSC_PATH" \
@@ -280,12 +308,8 @@ echo "Signing image with ${SIGNING_TOOL}..."
 
 if [ "$SIGNING_TOOL" = "qtestsign" ]; then
 
-    # Use GCC_AARCH64_PREFIX if already set (GCC toolchain), otherwise auto-detect.
-    if [ -z "$GCC_AARCH64_PREFIX" ]; then
-        detect_gcc_aarch64_prefix "qtestsign requires an AArch64 GCC toolchain for objcopy/ld."
-    fi
-
-    setup_qtestsign
+    # qtestsign and the AArch64 tool prefix are resolved before the EDK2
+    # build, so tools run during the build can use them as well.
 
     # Convert FD binary to AArch64 ELF object
     ${GCC_AARCH64_PREFIX}objcopy \
@@ -305,7 +329,7 @@ if [ "$SIGNING_TOOL" = "qtestsign" ]; then
     rm -f "${FV_DIR}/edk2-elf.o"
 
     # Sign with qtestsign
-    "${WORKSPACE}/qtestsign/qtestsign.py" \
+    "$QTESTSIGN" \
         -${QTESTSIGN_VER} aboot \
         -o "$SIGNED_ELF" \
         "$UNSIGNED_ELF" \
