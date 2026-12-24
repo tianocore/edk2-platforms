@@ -199,7 +199,7 @@
 
   # SMEM
   gQualcommSiliconPkgTokenSpaceGuid.PcdSmemBaseAddress                    | 0x89B00000
-  gQualcommSiliconPkgTokenSpaceGuid.PcdSmemSize                           | 0x00200000
+  gQualcommSiliconPkgTokenSpaceGuid.PcdSmemSize                           | 0x00400000
   gQualcommSiliconPkgTokenSpaceGuid.PcdSmemMaxItems                       | 512
 
   #
@@ -214,7 +214,7 @@
   gQualcommMinPlatformPkgTokenSpaceGuid.PcdIMemCookiesSize                | 0x00001000
 
   # Trace32 Debug
-  gQualcommMinPlatformPkgTokenSpaceGuid.PcdTrace32DdrBase                 | 0xD8FFB000
+  gQualcommMinPlatformPkgTokenSpaceGuid.PcdTrace32DdrBase                 | 0xD9CFB000
   gQualcommMinPlatformPkgTokenSpaceGuid.PcdTrace32DdrSize                 | 0x00005000
 
 
