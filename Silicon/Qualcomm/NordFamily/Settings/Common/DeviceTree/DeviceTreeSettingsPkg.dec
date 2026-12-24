@@ -1,0 +1,16 @@
+## @file
+# Nord family DeviceTree settings package declaration file.
+#
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.<BR>
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+##
+
+[Defines]
+  DEC_SPECIFICATION              = 1.27
+  PACKAGE_NAME                   = DeviceTreeSettingsPkg
+  PACKAGE_GUID                   = 8F3E2B6C-9A42-4D0F-B7C1-6E5A3D1F2048
+  PACKAGE_VERSION                = 0.1
+
+[Includes.common]
+  Include

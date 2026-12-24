@@ -1,0 +1,19 @@
+/** @file
+  Nord UEFI platform configuration.
+
+  Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.<BR>
+  SPDX-License-Identifier: BSD-2-Clause-Patent
+**/
+
+&sw {
+  uefi {
+    compatible = "qcom,uefi";
+
+    int_param {
+      MaxCount = /bits/ 64 <2>;
+      StrMaxCount = /bits/ 64 <1>;
+    };
+
+    str_param { };
+  };
+};

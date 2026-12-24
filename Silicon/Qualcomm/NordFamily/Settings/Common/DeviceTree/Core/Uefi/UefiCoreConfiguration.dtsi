@@ -1,0 +1,13 @@
+/** @file
+  UEFI platform configuration.
+
+  Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.<BR>
+  SPDX-License-Identifier: BSD-2-Clause-Patent
+**/
+
+&soc {
+  memorymap { };
+  registermap { };
+};
+
+#include "Common/UefiMemoryAndRegisterMap.dtsi"
