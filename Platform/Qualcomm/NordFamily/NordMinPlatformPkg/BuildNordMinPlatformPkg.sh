@@ -7,6 +7,4 @@
 # BuildNordMinPlatformPkg.sh - Convenience wrapper to build the Nord MinPlatform Package
 ##
 
-export EXTRA_BUILD_FLAGS="-D QUALCOMM_DEVICETREE_FRAMEWORK_ENABLE=TRUE"
-
 ../../BuildOpenBoardPkg.sh --silicon Nord --signing-tool qtestsign -n 8 "$@"
