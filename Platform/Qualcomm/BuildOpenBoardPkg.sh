@@ -20,6 +20,28 @@ exit_error() {
     exit 1
 }
 
+# $1: optional reason shown when no toolchain is found.
+detect_gcc_aarch64_prefix() {
+    echo "Auto-detecting GCC toolchain..."
+    if command -v aarch64-linux-gnu-gcc &> /dev/null; then
+        echo "Found aarch64-linux-gnu-gcc, using GNU toolchain"
+        export GCC_AARCH64_PREFIX=aarch64-linux-gnu-
+    elif [ -n "${AARCH64_TOOLCHAIN_PREFIX}" ] && [ -f "${AARCH64_TOOLCHAIN_PREFIX}gcc" ]; then
+        echo "GNU toolchain not found, using custom toolchain: ${AARCH64_TOOLCHAIN_PREFIX}"
+        export GCC_AARCH64_PREFIX="${AARCH64_TOOLCHAIN_PREFIX}"
+    else
+        exit_error "${1:-No suitable GCC toolchain found.} Install aarch64-linux-gnu-gcc or set AARCH64_TOOLCHAIN_PREFIX in SetupPathTemplate.sh."
+    fi
+}
+
+setup_qtestsign() {
+    if [ ! -d "${WORKSPACE}/qtestsign" ]; then
+        echo "Cloning qtestsign..."
+        git clone "${QTESTSIGN_REPO}" "${WORKSPACE}/qtestsign" \
+            || exit_error "Failed to clone qtestsign"
+    fi
+}
+
 usage() {
     echo ""
     echo "Usage: $0 --silicon <name> [OPTIONS]"
@@ -210,16 +232,7 @@ echo ""
 echo "Building ${PKG_NAME} [${BUILD_TYPE}/${TOOLCHAIN}] with ${CORES} thread(s)..."
 
 if [ "$TOOLCHAIN" = "GCC" ]; then
-    echo "Auto-detecting GCC toolchain..."
-    if command -v aarch64-linux-gnu-gcc &> /dev/null; then
-        echo "Found aarch64-linux-gnu-gcc, using GNU toolchain"
-        export GCC_AARCH64_PREFIX=aarch64-linux-gnu-
-    elif [ -n "${AARCH64_TOOLCHAIN_PREFIX}" ] && [ -f "${AARCH64_TOOLCHAIN_PREFIX}gcc" ]; then
-        echo "GNU toolchain not found, using custom toolchain: ${AARCH64_TOOLCHAIN_PREFIX}"
-        export GCC_AARCH64_PREFIX="${AARCH64_TOOLCHAIN_PREFIX}"
-    else
-        exit_error "No suitable GCC toolchain found. Install aarch64-linux-gnu-gcc or set AARCH64_TOOLCHAIN_PREFIX in SetupPathTemplate.sh."
-    fi
+    detect_gcc_aarch64_prefix
 
     build -b "$BUILD_TYPE" -a AARCH64 \
         -t GCC \
@@ -269,21 +282,10 @@ if [ "$SIGNING_TOOL" = "qtestsign" ]; then
 
     # Use GCC_AARCH64_PREFIX if already set (GCC toolchain), otherwise auto-detect.
     if [ -z "$GCC_AARCH64_PREFIX" ]; then
-        if command -v aarch64-linux-gnu-gcc &> /dev/null; then
-            export GCC_AARCH64_PREFIX=aarch64-linux-gnu-
-        elif [ -n "${AARCH64_TOOLCHAIN_PREFIX}" ] && [ -f "${AARCH64_TOOLCHAIN_PREFIX}gcc" ]; then
-            export GCC_AARCH64_PREFIX="${AARCH64_TOOLCHAIN_PREFIX}"
-        else
-            exit_error "qtestsign requires an AArch64 GCC toolchain for objcopy/ld. Install aarch64-linux-gnu-gcc or set AARCH64_TOOLCHAIN_PREFIX in SetupPathTemplate.sh."
-        fi
+        detect_gcc_aarch64_prefix "qtestsign requires an AArch64 GCC toolchain for objcopy/ld."
     fi
 
-    # Clone qtestsign if not present
-    if [ ! -d "${WORKSPACE}/qtestsign" ]; then
-        echo "Cloning qtestsign..."
-        git clone "${QTESTSIGN_REPO}" "${WORKSPACE}/qtestsign" \
-            || exit_error "Failed to clone qtestsign"
-    fi
+    setup_qtestsign
 
     # Convert FD binary to AArch64 ELF object
     ${GCC_AARCH64_PREFIX}objcopy \
