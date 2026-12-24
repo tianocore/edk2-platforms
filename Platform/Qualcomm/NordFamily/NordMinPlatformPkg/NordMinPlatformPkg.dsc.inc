@@ -158,6 +158,7 @@
   MdeModulePkg/Bus/Pci/XhciDxe/XhciDxe.inf
   MdeModulePkg/Bus/Usb/UsbBusDxe/UsbBusDxe.inf
   MdeModulePkg/Bus/Usb/UsbKbDxe/UsbKbDxe.inf
+  Platform/Qualcomm/NordFamily/Settings/NordDeviceTree.inf
 
 #
 # Qualcomm Silicon and Platform dsc

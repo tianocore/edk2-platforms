@@ -186,6 +186,7 @@ $WORKSPACE/edk2-platforms/Platform/Qualcomm/KodiakFamily:\
 $WORKSPACE/edk2-platforms/Platform/Qualcomm/Common:\
 $WORKSPACE/edk2-platforms/Silicon/Qualcomm:\
 $WORKSPACE/edk2-platforms/Silicon/Qualcomm/Common:\
+$WORKSPACE/edk2-platforms/Silicon/Qualcomm/NordFamily/Settings/Common:\
 $WORKSPACE/edk2-qualcomm-extra
 
 # Initialize EDK2 build environment

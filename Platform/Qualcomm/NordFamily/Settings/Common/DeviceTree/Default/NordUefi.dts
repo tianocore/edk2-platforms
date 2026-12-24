@@ -1,0 +1,27 @@
+/** @file
+  Nord UEFI Device Tree source.
+
+  This source describes the post-DDR UEFI configuration. It is the base DTB
+  (no /plugin/) and includes the family-common silicon root (Soc.dtsi, from
+  DeviceTreeSettingsPkg in Silicon/Qualcomm/NordFamily/Settings).
+
+  Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.<BR>
+  SPDX-License-Identifier: BSD-2-Clause-Patent
+**/
+
+/dts-v1/;
+
+#include "BoardId.h"
+
+/ {
+  compatible = "qcom,uefi-nord-1.0", "qcom,uefi-nord", "qcom,nord";
+  model = "qcom,nord";
+
+  board-id {
+    proc-name = "post-ddr";
+    // Chipinfo:             Chip Family          Chip ID        Major Version       Minor Version
+    chip-info = /bits/ 16 <NORD_CHIP_FAMILY    MASKED_VAL_ZERO  MAJOR_VERSION_01    MINOR_VERSION_00>;
+  };
+};
+
+#include "Soc.dtsi"

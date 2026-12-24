@@ -38,6 +38,7 @@ This project brings UEFI support to Nord (AARCH64) following the MinPlatform spe
     - edk2-platforms/Platform/Qualcomm/Common
     - edk2-platforms/Silicon/Qualcomm
     - edk2-platforms/Silicon/Qualcomm/Common
+    - edk2-platforms/Silicon/Qualcomm/NordFamily/Settings/Common
     - edk2-qualcomm-extra
 
 

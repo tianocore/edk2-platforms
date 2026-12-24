@@ -1,0 +1,28 @@
+## @file
+# Nord DeviceTree native build module: base DTB.
+#
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.<BR>
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+##
+
+[Defines]
+  INF_VERSION                    = 1.30
+  BASE_NAME                      = NordDeviceTree
+  FILE_GUID                      = 4D4A9F6C-1E7B-4A2D-8C53-6F0B9D2E1748
+  MODULE_TYPE                    = USER_DEFINED
+  VERSION_STRING                 = 1.0
+
+[Sources]
+  Common/DeviceTree/Default/NordUefi.dts
+
+[Packages]
+  MdePkg/MdePkg.dec
+  DeviceTree/DeviceTreeSettingsPkg.dec
+
+[BuildOptions]
+  # == replaces the tools_def defaults. DTCPP drops -imacros AutoGen.h so the
+  # DTS sees only the DeviceTree headers, not Base.h C macros; -MMD tracks
+  # included files. DTC adds -@ (overlay symbols) and -a 8 (8-byte padding).
+  GCC:*_*_AARCH64_DTCPP_FLAGS == -E -x assembler-with-cpp -nostdinc -undef -MMD -MF $@.deps -MT $@
+  GCC:*_*_AARCH64_DTC_FLAGS   == -@ -H epapr -a 8
