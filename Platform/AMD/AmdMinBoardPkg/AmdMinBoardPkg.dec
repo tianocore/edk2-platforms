@@ -42,6 +42,10 @@
   # default value 128MB
   gAmdMinBoardPkgTokenSpaceGuid.PcdAmdSmramAreaSize                  |0x08000000|UINT32|0x20000100
 
+  # APOB address
+  # Physical address where the PSP loads the APOB. 0 means use the platform/PSP default.
+  gAmdMinBoardPkgTokenSpaceGuid.PcdAmdApobAddr                       |0x00000000|UINT32|0x20000101
+
   # PCDs of temp memory address
   gAmdMinBoardPkgTokenSpaceGuid.PcdTempRamBase                       |0x00030000|UINT32|0x1000000A
   gAmdMinBoardPkgTokenSpaceGuid.PcdTempRamSize                       |0x00020000|UINT32|0x1000000B

@@ -24,6 +24,12 @@
 #define F1A_BRHD_A0_RAW_ID  0x00B10F00ul
 #define F1A_BRHD_B0_RAW_ID  0x00B10F10ul
 
+//
+// GlobalInterruptStart value for a root bridge that has no IOAPIC reported in
+// the MADT. INTx of such a root bridge cannot be routed, so no _PRT is generated.
+//
+#define AMD_PCI_ROOT_BRIDGE_GSI_INVALID  MAX_UINTN
+
 typedef struct {
   UINTN      Index;
   BOOLEAN    Enabled;
