@@ -1,0 +1,81 @@
+/** @file
+  UEFI memory and register map configuration.
+
+  Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.<BR>
+  SPDX-License-Identifier: BSD-2-Clause-Patent
+**/
+
+#include <UefiDefines.h>
+
+&soc {
+  memorymap {
+    compatible = "qcom,uefimem";
+    #address-cells = <2>;
+    #size-cells = <2>;
+    memory@D8D00000 {
+      reg = <0x0 0xD8D00000 0x0 0x00FFB000>;
+      mem-label = "UEFI FD Low";
+      resource-attribute = <SYSTEM_MEMORY_RESOURCE_ATTR_SETTINGS_CAPABILITIES>;
+      build-hob = /bits/ 8 <AddMem>;
+      resource-type = /bits/ 8 <EFI_RESOURCE_SYSTEM_MEMORY>;
+      memory-type = /bits/ 8 <EfiBootServicesData>;
+      cache-attributes = /bits/ 8 <ARM_MEMORY_REGION_ATTRIBUTE_WRITE_BACK>;
+    };
+    memory@D9CFB000 {
+      reg = <0x0 0xD9CFB000 0x0 0x00005000>;
+      mem-label = "Trace32";
+      resource-attribute = <EFI_RESOURCE_ATTRIBUTE_UNCACHEABLE>;
+      build-hob = /bits/ 8 <NoBuildHob>;
+      resource-type = /bits/ 8 <EFI_RESOURCE_MEMORY_RESERVED>;
+      memory-type = /bits/ 8 <EfiReservedMemoryType>;
+      cache-attributes = /bits/ 8 <ARM_MEMORY_REGION_ATTRIBUTE_UNCACHED_UNBUFFERED>;
+    };
+    memory@D9D00000 {
+      reg = <0x0 0xD9D00000 0x0 0x01000000>;
+      mem-label = "UEFI FD High";
+      resource-attribute = <SYSTEM_MEMORY_RESOURCE_ATTR_SETTINGS_CAPABILITIES>;
+      build-hob = /bits/ 8 <AddMem>;
+      resource-type = /bits/ 8 <EFI_RESOURCE_SYSTEM_MEMORY>;
+      memory-type = /bits/ 8 <EfiBootServicesData>;
+      cache-attributes = /bits/ 8 <ARM_MEMORY_REGION_ATTRIBUTE_WRITE_BACK>;
+    };
+  };
+
+  /*
+   * Keep register and memory entries separate. Although the MMU may map them
+   * in one operation, memory regions must still be checked against RAM
+   * partition-table boundaries.
+   */
+  registermap {
+    compatible = "qcom,uefimem";
+    #address-cells = <2>;
+    #size-cells = <2>;
+    memory@89B00000 {
+      reg = <0x0 0x89B00000 0x0 0x00400000>;
+      mem-label = "SMEM";
+      resource-attribute = <EFI_RESOURCE_ATTRIBUTE_UNCACHEABLE>;
+      build-hob = /bits/ 8 <AddPeripheral>;
+      resource-type = /bits/ 8 <EFI_RESOURCE_MEMORY_MAPPED_IO>;
+      memory-type = /bits/ 8 <EfiMemoryMappedIO>;
+      cache-attributes = /bits/ 8 <ARM_MEMORY_REGION_ATTRIBUTE_UNCACHED_UNBUFFERED>;
+    };
+    memory@884000 {
+      reg = <0x0 0x00884000 0x0 0x00001000>;
+      mem-label = "UART";
+      resource-attribute = <EFI_RESOURCE_ATTRIBUTE_UNCACHEABLE>;
+      build-hob = /bits/ 8 <AddPeripheral>;
+      resource-type = /bits/ 8 <EFI_RESOURCE_MEMORY_MAPPED_IO>;
+      memory-type = /bits/ 8 <EfiMemoryMappedIO>;
+      cache-attributes = /bits/ 8 <ARM_MEMORY_REGION_ATTRIBUTE_DEVICE>;
+    };
+    memory@14680000 {
+      reg = <0x0 0x14680000 0x0 0x00001000>;
+      mem-label = "IMEM Cookie Base";
+      resource-attribute = <EFI_RESOURCE_ATTRIBUTE_UNCACHEABLE>;
+      build-hob = /bits/ 8 <AddPeripheral>;
+      resource-type = /bits/ 8 <EFI_RESOURCE_MEMORY_MAPPED_IO>;
+      memory-type = /bits/ 8 <EfiMemoryMappedIO>;
+      cache-attributes = /bits/ 8 <ARM_MEMORY_REGION_ATTRIBUTE_DEVICE>;
+    };
+  };
+};

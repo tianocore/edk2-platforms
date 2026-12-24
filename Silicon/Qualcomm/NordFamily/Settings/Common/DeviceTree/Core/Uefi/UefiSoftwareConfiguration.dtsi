@@ -1,0 +1,15 @@
+/** @file
+  Software settings for UEFI.
+
+  Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.<BR>
+  SPDX-License-Identifier: BSD-2-Clause-Patent
+**/
+
+&sw {
+  uefi {
+    /* Client, trace, and verbose configuration. */
+    config = <0x0000 0x0000 0x0000>;
+  };
+};
+
+#include "Common/UefiPlatformConfiguration.dtsi"

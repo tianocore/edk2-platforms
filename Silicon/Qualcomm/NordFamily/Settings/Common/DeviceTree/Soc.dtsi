@@ -1,0 +1,20 @@
+/** @file
+  Nord family chip-common DeviceTree root, included by the base DTB.
+
+  Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.<BR>
+  SPDX-License-Identifier: BSD-2-Clause-Patent
+**/
+
+/ {
+  #address-cells = <2>;
+  #size-cells = <2>;
+
+  soc: soc { };
+
+  sw: sw { };
+};
+
+/* UEFI platform configuration. */
+
+#include "Core/Uefi/UefiCoreConfiguration.dtsi"
+#include "Core/Uefi/UefiSoftwareConfiguration.dtsi"
