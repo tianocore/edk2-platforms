@@ -20,6 +20,50 @@ exit_error() {
     exit 1
 }
 
+# $1: optional reason shown when no toolchain is found.
+detect_gcc_aarch64_prefix() {
+    # A prefix set in the environment wins. It may be empty for a native build.
+    if [ -n "${GCC_AARCH64_PREFIX+set}" ]; then
+        export GCC_AARCH64_PREFIX
+        return 0
+    fi
+
+    if [ -n "${AARCH64_TOOLCHAIN_PREFIX:-}" ]; then
+        command -v "${AARCH64_TOOLCHAIN_PREFIX}gcc" &> /dev/null \
+            || exit_error "AARCH64_TOOLCHAIN_PREFIX is set, but ${AARCH64_TOOLCHAIN_PREFIX}gcc was not found."
+        echo "Using AARCH64_TOOLCHAIN_PREFIX: ${AARCH64_TOOLCHAIN_PREFIX}"
+        export GCC_AARCH64_PREFIX="${AARCH64_TOOLCHAIN_PREFIX}"
+        return 0
+    fi
+
+    echo "Auto-detecting GCC toolchain..."
+    if [ "$(uname -m)" = "aarch64" ] && command -v gcc &> /dev/null; then
+        echo "AArch64 host, using the native toolchain"
+        export GCC_AARCH64_PREFIX=
+    elif command -v aarch64-linux-gnu-gcc &> /dev/null; then
+        echo "Found aarch64-linux-gnu-gcc, using GNU toolchain"
+        export GCC_AARCH64_PREFIX=aarch64-linux-gnu-
+    else
+        exit_error "${1:-No suitable GCC toolchain found.} Install gcc (AArch64 host) or aarch64-linux-gnu-gcc, or set AARCH64_TOOLCHAIN_PREFIX in SetupPathTemplate.sh."
+    fi
+}
+
+setup_qtestsign() {
+    if [ -n "${QTESTSIGN:-}" ]; then
+        [ -f "$QTESTSIGN" ] || exit_error "QTESTSIGN does not exist: $QTESTSIGN"
+        export QTESTSIGN
+    elif [ -f "${WORKSPACE}/qtestsign/qtestsign.py" ]; then
+        export QTESTSIGN="${WORKSPACE}/qtestsign/qtestsign.py"
+    elif [ -d "${WORKSPACE}/qtestsign" ]; then
+        exit_error "${WORKSPACE}/qtestsign exists but qtestsign.py is missing; remove it or set QTESTSIGN"
+    else
+        echo "Cloning qtestsign..."
+        git clone "${QTESTSIGN_REPO}" "${WORKSPACE}/qtestsign" \
+            || exit_error "Failed to clone qtestsign"
+        export QTESTSIGN="${WORKSPACE}/qtestsign/qtestsign.py"
+    fi
+}
+
 usage() {
     echo ""
     echo "Usage: $0 --silicon <name> [OPTIONS]"
@@ -44,7 +88,6 @@ usage() {
     echo "  $0 --silicon glymur --signing-tool qtestsign -n 4"
     echo "  $0 --silicon glymur --pkg-name GlymurOpenBoardPkg --signing-tool qtestsign"
     echo ""
-    exit 0
 }
 
 # Defaults
@@ -62,7 +105,7 @@ eval set -- "$PARSED"
 
 while true; do
     case "$1" in
-        -h)             usage ;;
+        -h)             usage; exit 0 ;;
         --silicon)      SILICON="$2";       shift 2 ;;
         -b)             BUILD_TYPE="$2";    shift 2 ;;
         -t)             TOOLCHAIN="$2";     shift 2 ;;
@@ -191,7 +234,7 @@ $WORKSPACE/edk2-qualcomm-extra
 # Initialize EDK2 build environment
 cd "$WORKSPACE/edk2" || exit_error "Failed to enter edk2 directory"
 . edksetup.sh || exit_error "edksetup.sh failed"
-make -C BaseTools/ -j 16 || exit_error "BaseTools build failed"
+make -C BaseTools/ -j "${CORES}" || exit_error "BaseTools build failed"
 cd "$WORKSPACE" || exit_error "Failed to return to workspace root"
 
 # Verify all package paths exist
@@ -202,6 +245,14 @@ done
 
 mkdir -p Build
 
+if [ "$TOOLCHAIN" = "GCC" ] || [ "$SIGNING_TOOL" = "qtestsign" ]; then
+    detect_gcc_aarch64_prefix
+fi
+
+if [ "$SIGNING_TOOL" = "qtestsign" ]; then
+    setup_qtestsign
+fi
+
 # -----------------------------------------------------------------------
 # Build loop (one iteration per build type)
 # -----------------------------------------------------------------------
@@ -211,17 +262,6 @@ echo ""
 echo "Building ${PKG_NAME} [${BUILD_TYPE}/${TOOLCHAIN}] with ${CORES} thread(s)..."
 
 if [ "$TOOLCHAIN" = "GCC" ]; then
-    echo "Auto-detecting GCC toolchain..."
-    if command -v aarch64-linux-gnu-gcc &> /dev/null; then
-        echo "Found aarch64-linux-gnu-gcc, using GNU toolchain"
-        export GCC_AARCH64_PREFIX=aarch64-linux-gnu-
-    elif [ -n "${AARCH64_TOOLCHAIN_PREFIX}" ] && [ -f "${AARCH64_TOOLCHAIN_PREFIX}gcc" ]; then
-        echo "GNU toolchain not found, using custom toolchain: ${AARCH64_TOOLCHAIN_PREFIX}"
-        export GCC_AARCH64_PREFIX="${AARCH64_TOOLCHAIN_PREFIX}"
-    else
-        exit_error "No suitable GCC toolchain found. Install aarch64-linux-gnu-gcc or set AARCH64_TOOLCHAIN_PREFIX in SetupPathTemplate.sh."
-    fi
-
     build -b "$BUILD_TYPE" -a AARCH64 \
         -t GCC \
         -p "$DSC_PATH" \
@@ -268,47 +308,22 @@ echo "Signing image with ${SIGNING_TOOL}..."
 
 if [ "$SIGNING_TOOL" = "qtestsign" ]; then
 
-    # Use GCC_AARCH64_PREFIX if already set (GCC toolchain), otherwise auto-detect.
-    if [ -z "$GCC_AARCH64_PREFIX" ]; then
-        if command -v aarch64-linux-gnu-gcc &> /dev/null; then
-            export GCC_AARCH64_PREFIX=aarch64-linux-gnu-
-        elif [ -n "${AARCH64_TOOLCHAIN_PREFIX}" ] && [ -f "${AARCH64_TOOLCHAIN_PREFIX}gcc" ]; then
-            export GCC_AARCH64_PREFIX="${AARCH64_TOOLCHAIN_PREFIX}"
-        else
-            exit_error "qtestsign requires an AArch64 GCC toolchain for objcopy/ld. Install aarch64-linux-gnu-gcc or set AARCH64_TOOLCHAIN_PREFIX in SetupPathTemplate.sh."
-        fi
-    fi
+    # qtestsign and the AArch64 tool prefix are resolved before the EDK2
+    # build, so tools run during the build can use them as well.
 
-    # Clone qtestsign if not present
-    if [ ! -d "${WORKSPACE}/qtestsign" ]; then
-        echo "Cloning qtestsign..."
-        git clone "${QTESTSIGN_REPO}" "${WORKSPACE}/qtestsign" \
-            || exit_error "Failed to clone qtestsign"
-    fi
-
-    # Convert FD binary to AArch64 ELF object
-    ${GCC_AARCH64_PREFIX}objcopy \
-        -I binary -B aarch64 -O elf64-littleaarch64 \
-        "$FD_PATH" "${FV_DIR}/edk2-elf.o" \
-        || exit_error "objcopy failed"
-
-    # Link into a proper ELF at the platform load address
-    ${GCC_AARCH64_PREFIX}ld \
-        "${FV_DIR}/edk2-elf.o" \
-        -o "$UNSIGNED_ELF" \
-        -EL \
-        -T "${WORKSPACE}/edk2-platforms/Silicon/Qualcomm/ElfPayload.lds" \
-        --defsym=ELFENTRY=${LOAD_ADDR} \
-        -Ttext=${LOAD_ADDR} \
-        || exit_error "ld failed"
-    rm -f "${FV_DIR}/edk2-elf.o"
-
-    # Sign with qtestsign
-    "${WORKSPACE}/qtestsign/qtestsign.py" \
-        -${QTESTSIGN_VER} aboot \
-        -o "$SIGNED_ELF" \
-        "$UNSIGNED_ELF" \
-        || exit_error "qtestsign failed"
+    # Convert the FD binary to an ELF at the platform load address and sign it.
+    python3 "${SCRIPT_DIR}/Common/Scripts/BuildElfPayload.py" \
+        --input "$FD_PATH" \
+        --output "$UNSIGNED_ELF" \
+        --signed-output "$SIGNED_ELF" \
+        --load-address "$LOAD_ADDR" \
+        --linker-script "${WORKSPACE}/edk2-platforms/Silicon/Qualcomm/ElfPayload.lds" \
+        --little-endian \
+        --tool-prefix "${GCC_AARCH64_PREFIX}" \
+        --qtestsign "$QTESTSIGN" \
+        --qtestsign-version "$QTESTSIGN_VER" \
+        --qtestsign-profile aboot \
+        || exit_error "FD ELF packaging or signing failed"
 
 fi
 
