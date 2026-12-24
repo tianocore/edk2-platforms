@@ -17,5 +17,8 @@
   BUILD_TARGETS               = DEBUG | RELEASE | NOOPT
   SKUID_IDENTIFIER            = ALL
   SMM_REQUIRED                = FALSE
+  POSTBUILD                   = python3 Platform/Qualcomm/Common/Scripts/GenerateDeviceTreeElf.py --output-directory $(OUTPUT_DIRECTORY)
+
+  DEFINE QUALCOMM_DEVICETREE_FRAMEWORK_ENABLE = TRUE
 
 !include NordMinPlatformPkg/NordMinPlatformPkg.dsc.inc

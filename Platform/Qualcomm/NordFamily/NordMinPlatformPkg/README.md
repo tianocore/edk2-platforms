@@ -11,14 +11,18 @@ This project brings UEFI support to Nord (AARCH64) following the MinPlatform spe
   cd edk2-platforms/Platform/Qualcomm/NordFamily/NordMinPlatformPkg
   ./BuildNordMinPlatformPkg.sh
   ```
+  The wrapper sets up the toolchain prefix and qtestsign, and builds the signed
+  `uefi.elf` and `uefi_dtbs.elf`.
 
-- To build directly, use the upstream edk2-platforms package path:
+- To build directly, use the upstream edk2-platforms package path. The
+  POSTBUILD step signs `uefi_dtbs.elf` only when `QTESTSIGN` is set:
   ```bash
-  GCC_AARCH64_PREFIX=aarch64-linux-gnu- build -b DEBUG -a AARCH64 -t GCC -p edk2-platforms/Platform/Qualcomm/NordFamily/NordMinPlatformPkg/NordMinPlatformPkg.dsc -j $WORKSPACE/Build/NordMinPlatformPkg.log
+  QTESTSIGN=$WORKSPACE/qtestsign/qtestsign.py GCC_AARCH64_PREFIX=aarch64-linux-gnu- build -b DEBUG -a AARCH64 -t GCC -p edk2-platforms/Platform/Qualcomm/NordFamily/NordMinPlatformPkg/NordMinPlatformPkg.dsc -j $WORKSPACE/Build/NordMinPlatformPkg.log
   ```
 
 ### Prerequisites
 - Ensure cross compiler is setup: aarch64-linux-gnu-gcc
+- dtc and fdtget (device-tree-compiler package) for the base DTB
 
 - EDK2
   - How to setup a local tree: https://github.com/tianocore/tianocore.github.io/wiki/Getting-Started-with-EDK-II

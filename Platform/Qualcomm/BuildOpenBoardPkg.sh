@@ -135,6 +135,9 @@ case "$SILICON" in
         ;;
 esac
 
+# POSTBUILD scripts sign with BuildElfPayload.py during the EDK2 build.
+export QTESTSIGN_VERSION="$QTESTSIGN_VER"
+
 # -----------------------------------------------------------------------
 # Derive all package names and paths from parameters
 # -----------------------------------------------------------------------

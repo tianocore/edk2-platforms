@@ -18,6 +18,7 @@ edk2-platforms/
 |       |           |-- Glymur/
 |       |           `-- Mahua/
 |       `-- NordFamily/
+|           |-- Settings/                   (Device Tree: SoC settings)
 |           `-- NordSiliconPkg/
 |               `-- Settings/
 |                   |-- Common/
@@ -28,13 +29,16 @@ edk2-platforms/
     `-- Qualcomm/
         |-- QualcommMinPlatformPkg/
         |-- Common/
-        |   `-- QualcommCommonPlatformPkg/
+        |   |-- DeviceTree/                 (Device Tree build documentation)
+        |   |-- QualcommCommonPlatformPkg/
+        |   `-- Scripts/
         |-- GlymurFamily/
         |   |-- GlymurMinPlatformPkg/
         |   |-- GlymurOpenBoardPkg/
         |   |-- GlymurAbcOpenBoardPkg/
         |   `-- GlymurXyzOpenBoardPkg/
         `-- NordFamily/
+            |-- Settings/                   (Device Tree: base DTB)
             |-- NordMinPlatformPkg/
             |-- NordAuOpenBoardPkg/
             |-- NordDcOpenBoardPkg/
@@ -58,6 +62,7 @@ Legend: [S] = shared, [B] = board-specific, [T] = tianocore-shared
 | `GlymurFamily/GlymurSiliconPkg/Settings/Glymur/` | [S] Silicon settings specific to the Glymur SoC variant |
 | `GlymurFamily/GlymurSiliconPkg/Settings/Mahua/` | [S] Silicon settings specific to the Mahua SoC variant |
 | `NordFamily/` | Silicon package tree scoped to the **Nord** SoC family |
+| `NordFamily/Settings/` | [S] Nord SoC Device Tree sources: `Soc.dtsi`, `Core/` includes, headers and `DeviceTreeSettingsPkg` under `Common/DeviceTree/` |
 | `NordFamily/NordSiliconPkg/` | [S] Nord silicon drivers, libraries, and hardware init modules |
 | `NordFamily/NordSiliconPkg/Settings/Common/` | [S] Board-agnostic silicon settings shared across all Nord boards |
 | `NordFamily/NordSiliconPkg/Settings/Nord/` | [S] Silicon settings specific to the Nord SoC variant |
@@ -72,6 +77,26 @@ Legend: [S] = shared, [B] = board-specific, [T] = tianocore-shared
 | `Qualcomm/Common/` | Qualcomm platform packages shared across all SoC families |
 | `Qualcomm/QualcommMinPlatformPkg/` | [S] Qualcomm-layer MinPlatform
 | `Qualcomm/Common/QualcommCommonPlatformPkg/` | [S] Common platform libraries across families, e.g. `BaseDtFrameworkLib`, `PlatformInfoLib` |
+| `Qualcomm/Common/DeviceTree/` | [S] Device Tree build documentation, not SoC specific |
+| `Qualcomm/Common/Scripts/` | [S] Build scripts shared by the platforms: ELF packaging, signing and DTB packaging |
+
+---
+
+### Device Tree
+EDK II BaseTools compiles the Nord base DTS into a DTB. The Nord
+`POSTBUILD` step, `Common/Scripts/GenerateDeviceTreeElf.py`, checks it and
+uses `Common/Scripts/BuildElfPayload.py`, which also packages the UEFI FD,
+to build `uefi_dtbs.elf`. The ELF is signed when `QTESTSIGN` is set. See
+[`Common/DeviceTree/Readme.md`](Common/DeviceTree/Readme.md) for the layout,
+build rule, outputs and DTB handoff.
+
+| Path | Description |
+|------|-------------|
+| `Platform/Qualcomm/NordFamily/Settings/` | [S] Nord board Device Tree sources: the base DTS under `Common/DeviceTree/Default/` and its INF |
+| `Silicon/Qualcomm/NordFamily/Settings/` | [S] Nord SoC Device Tree sources and headers under `Common/DeviceTree/` |
+| `Platform/Qualcomm/Common/Scripts/GenerateDeviceTreeElf.py` | [S] DTB `POSTBUILD`, not SoC specific: checks the base DTB and writes `uefi_dtb.dtbs` and `uefi_dtbs.elf` |
+| `Platform/Qualcomm/Common/Scripts/BuildElfPayload.py` | [S] Binary to AArch64 ELF conversion and qtestsign signing, used for the UEFI FD and the DTB |
+| `Platform/Qualcomm/Common/Scripts/Edk2BuildOutput.py` | [S] Reads FixedAtBuild PCD values from `AutoGen.h` for the build scripts |
 
 ---
 

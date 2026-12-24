@@ -85,7 +85,7 @@ IF (string.scan("&OptArgs","RAM",0)!=-1)
         END
     )
 
-    &UEFIDtbImageElfPath="&WorkspaceRoot/Build/NordMinPlatformPkg/&OutputDir/FV/signed/uefi_dtbs.elf"
+    &UEFIDtbImageElfPath="&WorkspaceRoot/Build/NordMinPlatformPkg/&OutputDir/DeviceTree/signed/uefi_dtbs.elf"
     IF !OS.FILE("&UEFIDtbImageElfPath")
     (
         PRINT %ERROR "UEFI DTB Image ELF not found at &UEFIDtbImageElfPath"
