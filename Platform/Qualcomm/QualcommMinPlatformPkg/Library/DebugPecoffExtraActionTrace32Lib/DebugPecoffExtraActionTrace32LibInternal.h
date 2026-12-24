@@ -10,10 +10,11 @@
 
 #pragma once
 
-#include <Uefi.h>
+#include <Base.h>
 #include <Library/PcdLib.h>
 
-#define ADDRESS_FORMAT_STRING  "0x%016lx"
+// Image address minus the TE stripped offset, which is 0 for PE images.
+#define ADDRESS_FORMAT_STRING  "0x%016lx-0x%x"
 
 // DDR Buffer Configuration
 #define CMM_DDR_BASE       FixedPcdGet64 (PcdTrace32DdrBase)

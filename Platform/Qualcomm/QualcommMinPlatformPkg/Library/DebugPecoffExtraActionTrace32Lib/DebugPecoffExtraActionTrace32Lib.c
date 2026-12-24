@@ -16,13 +16,12 @@
     - Pdb  - Program Database debug symbol file
 **/
 
-#include <PiDxe.h>
+#include <Base.h>
 #include <Library/ArmLib.h>
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/CacheMaintenanceLib.h>
 #include <Library/DebugLib.h>
-#include <Library/MemoryAllocationLib.h>
 #include <Library/PeCoffExtraActionLib.h>
 #include <Library/PeCoffLib.h>
 #include <Library/PrintLib.h>
@@ -88,7 +87,8 @@ CmmData (
 /**
   Initialize CMM DDR buffer if needed.
 
-  Checks if the CMM buffer is initialized and initializes it if not.
+  Checks if the CMM buffer is initialized and initializes it if not, or if
+  the header in DDR is not valid.
 
 **/
 STATIC
@@ -101,7 +101,7 @@ CmmInitIfNeeded (
 
   Hdr = CmmHdr ();
 
-  if (Hdr->Magic != CMM_MAGIC) {
+  if ((Hdr->Magic != CMM_MAGIC) || (Hdr->WriteOffset > SCRIPT_DATA_SIZE)) {
     // Initialize from Header onwards.
     // Preserve StopDriverName at offset 0x0.
     ZeroMem (Hdr, CMM_DDR_SIZE - HEADER_OFFSET);
@@ -226,9 +226,12 @@ CmmAppend (
   @param[in]  PkgRootPath   Package root path (workspace root).
   @param[in]  BuildOutPath  Build output path (relative to workspace root).
 
+  @retval TRUE   The entry is in the script.
+  @retval FALSE  The entry does not fit the scratch or script buffer.
+
 **/
 STATIC
-VOID
+BOOLEAN
 InsertTranslationEntry (
   IN CHAR8  *PkgName,
   IN CHAR8  *PkgRootPath,
@@ -249,7 +252,7 @@ InsertTranslationEntry (
     );
 
   if (CmmScriptContainsStr (TempCmdString, AsciiStrLen (TempCmdString))) {
-    return;
+    return TRUE;
   }
 
   // Write the full translation block
@@ -275,7 +278,12 @@ InsertTranslationEntry (
     BuildOutPath
     );
 
-  CmmAppend (TempCmdString, AsciiStrLen (TempCmdString));
+  // AsciiSPrint() fills the whole buffer when it truncates
+  if (AsciiStrLen (TempCmdString) >= SCRATCH_CMD_SIZE - 1) {
+    return FALSE;
+  }
+
+  return CmmAppend (TempCmdString, AsciiStrLen (TempCmdString));
 }
 
 /**
@@ -419,7 +427,8 @@ GetNoObjParentDirectory (
   @param[out]  SymFilePathPtr       Pointer to store symbol file path within
                                     the architecture directory. May be NULL.
 
-  @return  Package name string in DDR scratch buffer, or NULL if parsing fails.
+  @return  Package name string in DDR scratch buffer, or NULL if parsing fails
+           or the path translation entry cannot be added.
 
 **/
 STATIC
@@ -463,7 +472,9 @@ GetPkgNameAndSymbolPath (
   PkgNameBuf = (CHAR8 *)DDR_PTR (SCRATCH_PKG_OFFSET);
 
   // Copy path into scratch buffer for in-place modification
-  AsciiStrCpyS (WorkPath, SCRATCH_PATH_SIZE, ImageSymbolFilePath);
+  if (RETURN_ERROR (AsciiStrCpyS (WorkPath, SCRATCH_PATH_SIZE, ImageSymbolFilePath))) {
+    return NULL;
+  }
 
   // Locate /Build/ directory
   AsciiSPrint (Pattern, sizeof (Pattern), "%aBuild%a", PathSep, PathSep);
@@ -541,13 +552,79 @@ GetPkgNameAndSymbolPath (
   *(SymbolPath - 1) = 0;
 
   // Register the path translation entry in the CMM script
-  InsertTranslationEntry (PkgNameBuf, WorkPath, BuildPtr);
+  if (!InsertTranslationEntry (PkgNameBuf, WorkPath, BuildPtr)) {
+    return NULL;
+  }
 
   if (SymFilePathPtr != NULL) {
     *SymFilePathPtr = SymbolPath;
   }
 
   return PkgNameBuf;
+}
+
+/**
+  Get the offset of the TE header from the address a TE image is linked at.
+
+  @param[in]  ImageContext  Pointer to the image context structure.
+
+  @return  StrippedSize - sizeof (EFI_TE_IMAGE_HEADER) for a TE image,
+           or 0 for a PE image.
+
+**/
+STATIC
+UINT32
+GetTeStrippedOffset (
+  IN PE_COFF_LOADER_IMAGE_CONTEXT  *ImageContext
+  )
+{
+  EFI_TE_IMAGE_HEADER  *TeHdr;
+
+  if (!ImageContext->IsTeImage) {
+    return 0;
+  }
+
+  TeHdr = (EFI_TE_IMAGE_HEADER *)(UINTN)ImageContext->ImageAddress;
+  return (UINT32)(TeHdr->StrippedSize - sizeof (EFI_TE_IMAGE_HEADER));
+}
+
+/**
+  Stop in BreakPointFunction() if the image path contains the stop-driver
+  name that TRACE32 wrote to DDR.
+
+  @param[in]  ImagePathPtr  Symbol file path of the image.
+
+**/
+STATIC
+VOID
+BreakIfStopDriver (
+  IN CONST CHAR8  *ImagePathPtr
+  )
+{
+  CHAR8  *CmdBuf;
+  CHAR8  *StopDriverName;
+  CHAR8  *StopNameBuf;
+
+  CmdBuf         = (CHAR8 *)DDR_PTR (SCRATCH_CMD_OFFSET);
+  StopDriverName = (CHAR8 *)DDR_PTR (STOP_DRIVER_OFFSET);
+
+  // If a stop-driver name is set, check whether this module matches and break.
+  // Copy both strings into scratch buffers and lowercase the copies so the
+  // comparison is case-insensitive without modifying the originals in DDR.
+  if (StopDriverName[0] != 0) {
+    // Copy at most STOP_DRIVER_SIZE-1 chars to guarantee null termination even
+    // if TRACE32 filled all 64 bytes of StopDriverName without a null terminator.
+    StopNameBuf = (CHAR8 *)DDR_PTR (SCRATCH_PKG_OFFSET);
+    AsciiStrnCpyS (StopNameBuf, SCRATCH_PKG_SIZE, StopDriverName, STOP_DRIVER_SIZE - 1);
+    AsciiToLower (StopNameBuf);
+
+    AsciiStrCpyS (CmdBuf, SCRATCH_CMD_SIZE, ImagePathPtr);
+    AsciiToLower (CmdBuf);
+
+    if (AsciiStrStr (CmdBuf, StopNameBuf) != NULL) {
+      BreakPointFunction ();
+    }
+  }
 }
 
 /**
@@ -569,9 +646,8 @@ ProcessImageLoad (
   CHAR8   *PkgName;
   CHAR8   *CmdBuf;
   CHAR8   *PathBuf;
-  CHAR8   *StopDriverName;
-  CHAR8   *StopNameBuf;
   UINT64  LoadAddr;
+  UINT32  TeOffset;
 
   if ((ImageContext == NULL) || (ImageContext->PdbPointer == NULL)) {
     return;
@@ -582,18 +658,22 @@ ProcessImageLoad (
   // Clear package name scratch buffer (used as null-terminated string)
   ZeroMem (DDR_PTR (SCRATCH_PKG_OFFSET), SCRATCH_PKG_SIZE);
 
-  CmdBuf         = (CHAR8 *)DDR_PTR (SCRATCH_CMD_OFFSET);
-  PathBuf        = (CHAR8 *)DDR_PTR (SCRATCH_PATH_OFFSET);
-  LoadAddr       = ImageContext->ImageAddress;
-  ImagePathPtr   = ImageContext->PdbPointer;
-  StopDriverName = (CHAR8 *)DDR_PTR (STOP_DRIVER_OFFSET);
-  SymFilePath    = NULL;
+  CmdBuf       = (CHAR8 *)DDR_PTR (SCRATCH_CMD_OFFSET);
+  PathBuf      = (CHAR8 *)DDR_PTR (SCRATCH_PATH_OFFSET);
+  LoadAddr     = ImageContext->ImageAddress;
+  TeOffset     = GetTeStrippedOffset (ImageContext);
+  ImagePathPtr = ImageContext->PdbPointer;
+  SymFilePath  = NULL;
 
   PkgName = GetPkgNameAndSymbolPath (ImagePathPtr, &SymFilePath);
 
   if ((PkgName == NULL) || (SymFilePath == NULL)) {
     // Fallback: path parsing failed - load by absolute path
-    AsciiStrCpyS (PathBuf, SCRATCH_PATH_SIZE, ImagePathPtr);
+    if (RETURN_ERROR (AsciiStrCpyS (PathBuf, SCRATCH_PATH_SIZE, ImagePathPtr))) {
+      DEBUG ((DEBUG_WARN, "TRACE32: symbols for %a not added\n", ImagePathPtr));
+      return;
+    }
+
     AsciiSPrint (
       CmdBuf,
       SCRATCH_CMD_SIZE,
@@ -603,9 +683,15 @@ ProcessImageLoad (
       "  data.load.elf \"&Sf\" " ADDRESS_FORMAT_STRING " /NoCODE /NoClear\r\n"
                                                        ")\r\n",
       PathBuf,
-      LoadAddr
+      LoadAddr,
+      TeOffset
       );
-    CmmAppend (CmdBuf, AsciiStrLen (CmdBuf));
+    if ((AsciiStrLen (CmdBuf) >= SCRATCH_CMD_SIZE - 1) ||
+        !CmmAppend (CmdBuf, AsciiStrLen (CmdBuf)))
+    {
+      DEBUG ((DEBUG_WARN, "TRACE32: symbols for %a not added\n", ImagePathPtr));
+    }
+
     return;
   }
 
@@ -614,7 +700,8 @@ ProcessImageLoad (
     CmdBuf,
     SCRATCH_CMD_SIZE,
     "data.load.elf \"&Sf\" " ADDRESS_FORMAT_STRING,
-    LoadAddr
+    LoadAddr,
+    TeOffset
     );
   if (CmmScriptContainsStr (CmdBuf, AsciiStrLen (CmdBuf))) {
     return;
@@ -631,26 +718,13 @@ ProcessImageLoad (
                                                      ")\r\n",
     PkgName,
     SymFilePath,
-    LoadAddr
+    LoadAddr,
+    TeOffset
     );
-  CmmAppend (CmdBuf, AsciiStrLen (CmdBuf));
-
-  // If a stop-driver name is set, check whether this module matches and break.
-  // Copy both strings into scratch buffers and lowercase the copies so the
-  // comparison is case-insensitive without modifying the originals in DDR.
-  if (StopDriverName[0] != 0) {
-    // Copy at most STOP_DRIVER_SIZE-1 chars to guarantee null termination even
-    // if TRACE32 filled all 64 bytes of StopDriverName without a null terminator.
-    StopNameBuf = (CHAR8 *)DDR_PTR (SCRATCH_PKG_OFFSET);
-    AsciiStrnCpyS (StopNameBuf, SCRATCH_PKG_SIZE, StopDriverName, STOP_DRIVER_SIZE - 1);
-    AsciiToLower (StopNameBuf);
-
-    AsciiStrCpyS (CmdBuf, SCRATCH_CMD_SIZE, ImagePathPtr);
-    AsciiToLower (CmdBuf);
-
-    if (AsciiStrStr (CmdBuf, StopNameBuf) != NULL) {
-      BreakPointFunction ();
-    }
+  if ((AsciiStrLen (CmdBuf) >= SCRATCH_CMD_SIZE - 1) ||
+      !CmmAppend (CmdBuf, AsciiStrLen (CmdBuf)))
+  {
+    DEBUG ((DEBUG_WARN, "TRACE32: symbols for %a not added\n", ImagePathPtr));
   }
 }
 
@@ -693,6 +767,10 @@ PeCoffLoaderRelocateImageExtraAction (
   }
 
   ProcessImageLoad (ImageContext);
+
+  if (ImageContext->PdbPointer != NULL) {
+    BreakIfStopDriver (ImageContext->PdbPointer);
+  }
 }
 
 /**
