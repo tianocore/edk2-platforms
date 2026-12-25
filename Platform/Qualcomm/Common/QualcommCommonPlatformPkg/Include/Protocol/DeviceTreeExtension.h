@@ -114,7 +114,7 @@ typedef INT32 (*DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_ID)(
 /**
   Sets the blob handle.
 
-  Registers Blob in memory under BlobId so it can later be retrieved via FdtGetBlobHandle
+  Registers Blob in memory under BlobId so it can later be retrieved via DtbExtnGetBlobHandle
   or used to initialize root handles by ID.
 
   @param[in] Blob    Pointer to the device tree blob to register.
@@ -243,7 +243,7 @@ typedef INT32 (*DTB_GET_NODE_HANDLE_BY_BLOB)(
 /**
   Gets node handle.
 
-  Equivalent to FdtGetNodeHandleByBlob using the default registered blob (DTB_DEFAULT_BLOB_ID).
+  Equivalent to DtbExtnGetNodeHandleByBlob using the default registered blob (DTB_DEFAULT_BLOB_ID).
 
   @param[in, out] Node  On output, node handle for the node named Name within the default blob.
   @param[in]      Name  Name of the node to look up.
@@ -291,7 +291,7 @@ typedef INT32 (*DTB_GET_PHANDLE_NODE)(
 
   @param[in]      Node       Pointer to the node handle whose property names are retrieved.
   @param[in, out] PropNames  Buffer to receive the NUL-separated list of property names.
-  @param[in]      Size       Size of the PropNames buffer, in bytes (see FdtGetPropNamesSizeOfNode).
+  @param[in]      Size       Size of the PropNames buffer, in bytes (see DtbExtnGetPropNamesSizeOfNode).
 
   @retval DTB_ERR_NOERROR  PropNames was populated successfully.
   @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
@@ -306,7 +306,7 @@ typedef INT32 (*DTB_GET_PROP_NAMES_OF_NODE)(
   Gets the size of property names.
 
   @param[in] Node  Pointer to the node handle whose property-name buffer size is queried.
-  @param[in] Size  On output, required buffer size, in bytes, for FdtGetPropNamesOfNode.
+  @param[in] Size  On output, required buffer size, in bytes, for DtbExtnGetPropNamesOfNode.
 
   @retval DTB_ERR_NOERROR  Size was updated successfully.
   @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
@@ -351,7 +351,7 @@ typedef INT32 (*DTB_GET_PROP_VALUES_OF_NODE)(
   Gets the size of property values.
 
   @param[in]      Node  Pointer to the node handle whose packed-property buffer size is queried.
-  @param[in, out] Size  On output, required buffer size, in bytes, for FdtGetPropValuesOfNode.
+  @param[in, out] Size  On output, required buffer size, in bytes, for DtbExtnGetPropValuesOfNode.
 
   @retval DTB_ERR_NOERROR  Size was updated successfully.
   @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
@@ -366,7 +366,7 @@ typedef INT32 (*DTB_GET_PROP_VALUES_SIZE_OF_NODE)(
 
   @param[in]      Node       Pointer to the node handle whose subnode name sizes are queried.
   @param[in, out] NameSizes  Array to receive the size, in bytes, of each subnode's name.
-  @param[in]      Count      Number of entries in the NameSizes array (see FdtGetCountOfSubnodes).
+  @param[in]      Count      Number of entries in the NameSizes array (see DtbExtnGetCountOfSubnodes).
 
   @retval DTB_ERR_NOERROR  NameSizes was populated successfully.
   @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
@@ -482,7 +482,7 @@ typedef INT32 (*DTB_GET_PROP_SIZE)(
   @param[in]      Node        Pointer to the node handle whose property is read.
   @param[in]      PropName    Name of the string-list property to read.
   @param[in, out] StringList  Buffer to receive the NUL-separated list of strings.
-  @param[in]      Size        Size of the StringList buffer, in bytes (see FdtGetPropSize).
+  @param[in]      Size        Size of the StringList buffer, in bytes (see DtbExtnGetPropSize).
 
   @retval DTB_ERR_NOERROR  StringList was populated successfully.
   @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
@@ -499,7 +499,7 @@ typedef INT32 (*DTB_GET_STRING_PROP_LIST)(
 
   Corner case: a zero-length property is not treated as an error; Value is left unmodified
   in that case, so callers should pre-initialize it with a sentinel to detect this. When
-  reading multiple properties from one node, FdtGetPropValuesOfNode performs better.
+  reading multiple properties from one node, DtbExtnGetPropValuesOfNode performs better.
 
   @param[in]      Node      Pointer to the node handle whose property is read.
   @param[in]      PropName  Name of the property to read.
@@ -520,7 +520,7 @@ typedef INT32 (*DTB_GET_UINT32_PROP)(
   @param[in]      Node      Pointer to the node handle whose property is read.
   @param[in]      PropName  Name of the property to read.
   @param[in, out] PropList  Buffer to receive the list of UINT32 values.
-  @param[in]      Size      Size of the PropList buffer, in bytes (see FdtGetPropSize).
+  @param[in]      Size      Size of the PropList buffer, in bytes (see DtbExtnGetPropSize).
 
   @retval DTB_ERR_NOERROR  PropList was populated successfully.
   @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
@@ -557,7 +557,7 @@ typedef INT32 (*DTB_GET_UINT32_PROP_LIST_SLICE)(
 
   Corner case: a zero-length property is not treated as an error; Value is left unmodified
   in that case, so callers should pre-initialize it with a sentinel to detect this. When
-  reading multiple properties from one node, FdtGetPropValuesOfNode performs better.
+  reading multiple properties from one node, DtbExtnGetPropValuesOfNode performs better.
 
   @param[in]      Node      Pointer to the node handle whose property is read.
   @param[in]      PropName  Name of the property to read.
@@ -578,7 +578,7 @@ typedef INT32 (*DTB_GET_UINT64_PROP)(
   @param[in]      Node      Pointer to the node handle whose property is read.
   @param[in]      PropName  Name of the property to read.
   @param[in, out] PropList  Buffer to receive the list of UINT64 values.
-  @param[in]      Size      Size of the PropList buffer, in bytes (see FdtGetPropSize).
+  @param[in]      Size      Size of the PropList buffer, in bytes (see DtbExtnGetPropSize).
 
   @retval DTB_ERR_NOERROR  PropList was populated successfully.
   @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
@@ -595,7 +595,7 @@ typedef INT32 (*DTB_GET_UINT64_PROP_LIST)(
 
   Corner case: a zero-length property is not treated as an error; Value is left unmodified
   in that case, so callers should pre-initialize it with a sentinel to detect this. When
-  reading multiple properties from one node, FdtGetPropValuesOfNode performs better.
+  reading multiple properties from one node, DtbExtnGetPropValuesOfNode performs better.
 
   @param[in]      Node      Pointer to the node handle whose property is read.
   @param[in]      PropName  Name of the property to read.
@@ -616,7 +616,7 @@ typedef INT32 (*DTB_GET_UINT8_PROP)(
   @param[in]      Node      Pointer to the node handle whose property is read.
   @param[in]      PropName  Name of the property to read.
   @param[in, out] PropList  Buffer to receive the list of UINT8 values.
-  @param[in]      Size      Size of the PropList buffer, in bytes (see FdtGetPropSize).
+  @param[in]      Size      Size of the PropList buffer, in bytes (see DtbExtnGetPropSize).
 
   @retval DTB_ERR_NOERROR  PropList was populated successfully.
   @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
@@ -653,7 +653,7 @@ typedef INT32 (*DTB_GET_UINT8_PROP_LIST_SLICE)(
 
   Corner case: a zero-length property is not treated as an error; Value is left unmodified
   in that case, so callers should pre-initialize it with a sentinel to detect this. When
-  reading multiple properties from one node, FdtGetPropValuesOfNode performs better.
+  reading multiple properties from one node, DtbExtnGetPropValuesOfNode performs better.
 
   @param[in]      Node      Pointer to the node handle whose property is read.
   @param[in]      PropName  Name of the property to read.
@@ -674,7 +674,7 @@ typedef INT32 (*DTB_GET_UINT16_PROP)(
   @param[in]      Node      Pointer to the node handle whose property is read.
   @param[in]      PropName  Name of the property to read.
   @param[in, out] PropList  Buffer to receive the list of UINT16 values.
-  @param[in]      Size      Size of the PropList buffer, in bytes (see FdtGetPropSize).
+  @param[in]      Size      Size of the PropList buffer, in bytes (see DtbExtnGetPropSize).
 
   @retval DTB_ERR_NOERROR  PropList was populated successfully.
   @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
@@ -714,7 +714,7 @@ typedef INT32 (*DTB_GET_UINT16_PROP_LIST_SLICE)(
 
   @param[in]      Node   Pointer to the node handle whose subnodes are cached.
   @param[in, out] Cache  Array of Count node handles to receive one entry per subnode.
-  @param[in]      Count  Number of entries in the Cache array (see FdtGetCountOfSubnodes).
+  @param[in]      Count  Number of entries in the Cache array (see DtbExtnGetCountOfSubnodes).
 
   @retval DTB_ERR_NOERROR  Cache was populated successfully.
   @retval Others           A negative DTB_ERR_ (or underlying libfdt) error code indicating the failure reason.
@@ -781,45 +781,45 @@ typedef struct {
   /// Protocol interface version, DTB_EXTN_PROTOCOL_VERSION.
   ///
   UINT64                                     Version;
-  DTB_INIT_ROOT_HANDLE_FOR_DRIVER            FdtInitRootHandleForDriver;
-  DTB_GET_NAME_INDEX                         FdtGetNameIndex;
-  DTB_GET_NEXT_NODE_HANDLE_FOR_COMPATIBLE    FdtGetNextNodeHandleForCompatible;
-  DTB_GET_REG                                FdtGetReg;
-  DTB_GET_COUNT_OF_SUBNODES                  FdtGetCountOfSubnodes;
-  DTB_GET_NODE_HANDLE                        FdtGetNodeHandle;
-  DTB_GET_PARENT_NODE                        FdtGetParentNode;
-  DTB_GET_PHANDLE_NODE                       FdtGetPhandleNode;
-  DTB_GET_PROP_NAMES_OF_NODE                 FdtGetPropNamesOfNode;
-  DTB_GET_PROP_NAMES_SIZE_OF_NODE            FdtGetPropNamesSizeOfNode;
-  DTB_GET_PROP_VALUES_OF_NODE                FdtGetPropValuesOfNode;
-  DTB_GET_PROP_VALUES_SIZE_OF_NODE           FdtGetPropValuesSizeOfNode;
-  DTB_GET_SIZE_OF_SUBNODE_NAMES              FdtGetSizeOfSubnodeNames;
-  DTB_GET_SUBNODE_NAMES                      FdtGetSubnodeNames;
-  DTB_NODE_CMP                               FdtNodeCmp;
-  DTB_NODE_COPY                              FdtNodeCopy;
-  DTB_GET_BOOLEAN_PROP                       FdtGetBooleanProp;
-  DTB_GET_PROP_SIZE                          FdtGetPropSize;
-  DTB_GET_STRING_PROP_LIST                   FdtGetStringPropList;
-  DTB_GET_UINT32_PROP                        FdtGetUint32Prop;
-  DTB_GET_UINT32_PROP_LIST                   FdtGetUint32PropList;
-  DTB_GET_UINT32_PROP_LIST_SLICE             FdtGetUint32PropListSlice;
-  DTB_GET_UINT64_PROP                        FdtGetUint64Prop;
-  DTB_GET_UINT64_PROP_LIST                   FdtGetUint64PropList;
-  DTB_GET_UINT8_PROP                         FdtGetUint8Prop;
-  DTB_GET_UINT8_PROP_LIST                    FdtGetUint8PropList;
-  DTB_GET_UINT8_PROP_LIST_SLICE              FdtGetUint8PropListSlice;
-  DTB_GET_UINT16_PROP                        FdtGetUint16Prop;
-  DTB_GET_UINT16_PROP_LIST                   FdtGetUint16PropList;
-  DTB_GET_UINT16_PROP_LIST_SLICE             FdtGetUint16PropListSlice;
-  DTB_GET_CACHE_OF_SUBNODES                  FdtGetCacheOfSubnodes;
-  DTB_GET_UINT64_PROP_LIST_SLICE             FdtGetUint64PropListSlice;
-  DTB_SET_BLOB_HANDLE                        FdtSetBlobHandle;
-  DTB_CHECK_VALID_BLOB                       FdtCheckValidBlob;
-  DTB_MERGE_OVERLAY                          FdtMergeOverlay;
-  DTB_GET_BLOB_HANDLE                        FdtGetBlobHandle;
-  DTB_GET_BLOB_SIZE                          FdtGetBlobSize;
-  DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_ID      FdtInitRootHandleForDriverById;
-  DTB_GET_NODE_HANDLE_BY_BLOB                FdtGetNodeHandleByBlob;
-  DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_BLOB    FdtInitRootHandleForDriverByBlob;
-  DTB_GET_BOOL_PROP                          FdtGetBoolProp;
+  DTB_INIT_ROOT_HANDLE_FOR_DRIVER            DtbExtnInitRootHandleForDriver;
+  DTB_GET_NAME_INDEX                         DtbExtnGetNameIndex;
+  DTB_GET_NEXT_NODE_HANDLE_FOR_COMPATIBLE    DtbExtnGetNextNodeHandleForCompatible;
+  DTB_GET_REG                                DtbExtnGetReg;
+  DTB_GET_COUNT_OF_SUBNODES                  DtbExtnGetCountOfSubnodes;
+  DTB_GET_NODE_HANDLE                        DtbExtnGetNodeHandle;
+  DTB_GET_PARENT_NODE                        DtbExtnGetParentNode;
+  DTB_GET_PHANDLE_NODE                       DtbExtnGetPhandleNode;
+  DTB_GET_PROP_NAMES_OF_NODE                 DtbExtnGetPropNamesOfNode;
+  DTB_GET_PROP_NAMES_SIZE_OF_NODE            DtbExtnGetPropNamesSizeOfNode;
+  DTB_GET_PROP_VALUES_OF_NODE                DtbExtnGetPropValuesOfNode;
+  DTB_GET_PROP_VALUES_SIZE_OF_NODE           DtbExtnGetPropValuesSizeOfNode;
+  DTB_GET_SIZE_OF_SUBNODE_NAMES              DtbExtnGetSizeOfSubnodeNames;
+  DTB_GET_SUBNODE_NAMES                      DtbExtnGetSubnodeNames;
+  DTB_NODE_CMP                               DtbExtnNodeCmp;
+  DTB_NODE_COPY                              DtbExtnNodeCopy;
+  DTB_GET_BOOLEAN_PROP                       DtbExtnGetBooleanProp;
+  DTB_GET_PROP_SIZE                          DtbExtnGetPropSize;
+  DTB_GET_STRING_PROP_LIST                   DtbExtnGetStringPropList;
+  DTB_GET_UINT32_PROP                        DtbExtnGetUint32Prop;
+  DTB_GET_UINT32_PROP_LIST                   DtbExtnGetUint32PropList;
+  DTB_GET_UINT32_PROP_LIST_SLICE             DtbExtnGetUint32PropListSlice;
+  DTB_GET_UINT64_PROP                        DtbExtnGetUint64Prop;
+  DTB_GET_UINT64_PROP_LIST                   DtbExtnGetUint64PropList;
+  DTB_GET_UINT8_PROP                         DtbExtnGetUint8Prop;
+  DTB_GET_UINT8_PROP_LIST                    DtbExtnGetUint8PropList;
+  DTB_GET_UINT8_PROP_LIST_SLICE              DtbExtnGetUint8PropListSlice;
+  DTB_GET_UINT16_PROP                        DtbExtnGetUint16Prop;
+  DTB_GET_UINT16_PROP_LIST                   DtbExtnGetUint16PropList;
+  DTB_GET_UINT16_PROP_LIST_SLICE             DtbExtnGetUint16PropListSlice;
+  DTB_GET_CACHE_OF_SUBNODES                  DtbExtnGetCacheOfSubnodes;
+  DTB_GET_UINT64_PROP_LIST_SLICE             DtbExtnGetUint64PropListSlice;
+  DTB_SET_BLOB_HANDLE                        DtbExtnSetBlobHandle;
+  DTB_CHECK_VALID_BLOB                       DtbExtnCheckValidBlob;
+  DTB_MERGE_OVERLAY                          DtbExtnMergeOverlay;
+  DTB_GET_BLOB_HANDLE                        DtbExtnGetBlobHandle;
+  DTB_GET_BLOB_SIZE                          DtbExtnGetBlobSize;
+  DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_ID      DtbExtnInitRootHandleForDriverById;
+  DTB_GET_NODE_HANDLE_BY_BLOB                DtbExtnGetNodeHandleByBlob;
+  DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_BLOB    DtbExtnInitRootHandleForDriverByBlob;
+  DTB_GET_BOOL_PROP                          DtbExtnGetBoolProp;
 } DTB_EXTN_PROTOCOL;

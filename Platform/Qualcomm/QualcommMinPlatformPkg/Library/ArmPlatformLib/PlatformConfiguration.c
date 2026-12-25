@@ -135,7 +135,7 @@ AllocateConfigTableFromDT (
   DTB_EXTN_NODE_HANDLE  Node;
   UINTN                 AllocSize;
 
-  FdtStatus = FdtGetNodeHandle (&Node, NodePath);
+  FdtStatus = DtbExtnGetNodeHandle (&Node, NodePath);
   if (FdtStatus != DTB_ERR_NOERROR) {
     return EFI_LOAD_ERROR;
   }
@@ -271,7 +271,7 @@ ParseIntConfigEntriesFromDT (
   }
 
   // Update the table with Key and Value Pairs
-  FdtStatus = FdtGetNodeHandle (&Node, "/sw/uefi/int_param");
+  FdtStatus = DtbExtnGetNodeHandle (&Node, "/sw/uefi/int_param");
   if (FdtStatus != DTB_ERR_NOERROR) {
     return EFI_LOAD_ERROR;
   }
@@ -381,7 +381,7 @@ ParseStrConfigEntriesFromDT (
   }
 
   // Update the table with Key and Value Pairs
-  FdtStatus = FdtGetNodeHandle (&Node, "/sw/uefi/str_param");
+  FdtStatus = DtbExtnGetNodeHandle (&Node, "/sw/uefi/str_param");
   if (FdtStatus != DTB_ERR_NOERROR) {
     return EFI_LOAD_ERROR;
   }
@@ -677,9 +677,9 @@ ParseMemoryMapEntriesFromDT (
   SetMem (mMemRegions, sizeof (MEM_REGION_INFO) * MAX_MEMORY_REGIONS, 0);
   mNumMemRegions = 0;
 
-  Status = FdtGetNodeHandle (&Node, "/soc/memorymap/");
+  Status = DtbExtnGetNodeHandle (&Node, "/soc/memorymap/");
   if (Status) {
-    DEBUG ((DEBUG_ERROR, "FdtGetNodeHandle: %d\n", Status));
+    DEBUG ((DEBUG_ERROR, "DtbExtnGetNodeHandle: %d\n", Status));
     goto ErrorExit;
   }
 
@@ -772,9 +772,9 @@ ParseRegisterMapEntriesFromDT (
     SetMem (mMemRegions, sizeof (MEM_REGION_INFO) * MAX_MEMORY_REGIONS, 0);
   }
 
-  Status = FdtGetNodeHandle (&Node, "/soc/registermap/");
+  Status = DtbExtnGetNodeHandle (&Node, "/soc/registermap/");
   if (Status) {
-    DEBUG ((DEBUG_ERROR, "FdtGetNodeHandle: %d\n", Status));
+    DEBUG ((DEBUG_ERROR, "DtbExtnGetNodeHandle: %d\n", Status));
     goto ErrorExit;
   }
 

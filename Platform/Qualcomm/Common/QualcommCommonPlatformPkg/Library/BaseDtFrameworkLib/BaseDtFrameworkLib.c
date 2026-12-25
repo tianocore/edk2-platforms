@@ -588,7 +588,7 @@ DtFrameworkGetPropNamesOfNode (
 
 **/
 STATIC INT32
-DtbExtnInitRootHandleForDriver (
+DtFrameworkProtocolInitRootHandleForDriver (
   IN OUT DTB_EXTN_NODE_HANDLE  *Node
   )
 {
@@ -609,7 +609,7 @@ DtbExtnInitRootHandleForDriver (
 
 **/
 STATIC INT32
-DtbExtnGetNodeHandle (
+DtFrameworkProtocolGetNodeHandle (
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
   IN CHAR8                     *Name
   )
@@ -652,52 +652,52 @@ DtFrameworkPublishDtbExtnIntfHob (
   // Wrapper functions are used where the protocol signature differs from
   // the underlying DTFramework function signature.
   //
-  DtbExtnProtocol.Version                           = DTB_EXTN_PROTOCOL_VERSION;
-  DtbExtnProtocol.FdtInitRootHandleForDriver        = (DTB_INIT_ROOT_HANDLE_FOR_DRIVER)DtbExtnInitRootHandleForDriver;
-  DtbExtnProtocol.FdtGetNameIndex                   = (DTB_GET_NAME_INDEX)dtb_extn_get_name_index;
-  DtbExtnProtocol.FdtGetNextNodeHandleForCompatible =
+  DtbExtnProtocol.Version                               = DTB_EXTN_PROTOCOL_VERSION;
+  DtbExtnProtocol.DtbExtnInitRootHandleForDriver        = (DTB_INIT_ROOT_HANDLE_FOR_DRIVER)DtFrameworkProtocolInitRootHandleForDriver;
+  DtbExtnProtocol.DtbExtnGetNameIndex                   = (DTB_GET_NAME_INDEX)dtb_extn_get_name_index;
+  DtbExtnProtocol.DtbExtnGetNextNodeHandleForCompatible =
     (DTB_GET_NEXT_NODE_HANDLE_FOR_COMPATIBLE)dtb_extn_get_next_node_handle_for_compatible;
-  DtbExtnProtocol.FdtGetReg                  = (DTB_GET_REG)dtb_extn_get_reg;
-  DtbExtnProtocol.FdtGetCountOfSubnodes      = (DTB_GET_COUNT_OF_SUBNODES)dtb_extn_get_count_of_subnodes;
-  DtbExtnProtocol.FdtGetNodeHandle           = (DTB_GET_NODE_HANDLE)DtbExtnGetNodeHandle;
-  DtbExtnProtocol.FdtGetParentNode           = (DTB_GET_PARENT_NODE)dtb_extn_get_parent_node;
-  DtbExtnProtocol.FdtGetPhandleNode          = (DTB_GET_PHANDLE_NODE)dtb_extn_get_phandle_node;
-  DtbExtnProtocol.FdtGetPropNamesOfNode      = (DTB_GET_PROP_NAMES_OF_NODE)dtb_extn_get_prop_names_of_node;
-  DtbExtnProtocol.FdtGetPropNamesSizeOfNode  = (DTB_GET_PROP_NAMES_SIZE_OF_NODE)dtb_extn_get_prop_names_size_of_node;
-  DtbExtnProtocol.FdtGetPropValuesOfNode     = (DTB_GET_PROP_VALUES_OF_NODE)dtb_extn_get_prop_values_of_node;
-  DtbExtnProtocol.FdtGetPropValuesSizeOfNode =
+  DtbExtnProtocol.DtbExtnGetReg                  = (DTB_GET_REG)dtb_extn_get_reg;
+  DtbExtnProtocol.DtbExtnGetCountOfSubnodes      = (DTB_GET_COUNT_OF_SUBNODES)dtb_extn_get_count_of_subnodes;
+  DtbExtnProtocol.DtbExtnGetNodeHandle           = (DTB_GET_NODE_HANDLE)DtFrameworkProtocolGetNodeHandle;
+  DtbExtnProtocol.DtbExtnGetParentNode           = (DTB_GET_PARENT_NODE)dtb_extn_get_parent_node;
+  DtbExtnProtocol.DtbExtnGetPhandleNode          = (DTB_GET_PHANDLE_NODE)dtb_extn_get_phandle_node;
+  DtbExtnProtocol.DtbExtnGetPropNamesOfNode      = (DTB_GET_PROP_NAMES_OF_NODE)dtb_extn_get_prop_names_of_node;
+  DtbExtnProtocol.DtbExtnGetPropNamesSizeOfNode  = (DTB_GET_PROP_NAMES_SIZE_OF_NODE)dtb_extn_get_prop_names_size_of_node;
+  DtbExtnProtocol.DtbExtnGetPropValuesOfNode     = (DTB_GET_PROP_VALUES_OF_NODE)dtb_extn_get_prop_values_of_node;
+  DtbExtnProtocol.DtbExtnGetPropValuesSizeOfNode =
     (DTB_GET_PROP_VALUES_SIZE_OF_NODE)dtb_extn_get_prop_values_size_of_node;
-  DtbExtnProtocol.FdtGetSizeOfSubnodeNames       = (DTB_GET_SIZE_OF_SUBNODE_NAMES)dtb_extn_get_size_of_subnode_names;
-  DtbExtnProtocol.FdtGetSubnodeNames             = (DTB_GET_SUBNODE_NAMES)dtb_extn_get_subnode_names;
-  DtbExtnProtocol.FdtNodeCmp                     = (DTB_NODE_CMP)dtb_extn_node_cmp;
-  DtbExtnProtocol.FdtNodeCopy                    = (DTB_NODE_COPY)dtb_extn_node_copy;
-  DtbExtnProtocol.FdtGetBooleanProp              = (DTB_GET_BOOLEAN_PROP)dtb_extn_get_boolean_prop;
-  DtbExtnProtocol.FdtGetPropSize                 = (DTB_GET_PROP_SIZE)dtb_extn_get_prop_size;
-  DtbExtnProtocol.FdtGetStringPropList           = (DTB_GET_STRING_PROP_LIST)dtb_extn_get_string_prop_list;
-  DtbExtnProtocol.FdtGetUint32Prop               = (DTB_GET_UINT32_PROP)dtb_extn_get_uint32_prop;
-  DtbExtnProtocol.FdtGetUint32PropList           = (DTB_GET_UINT32_PROP_LIST)dtb_extn_get_uint32_prop_list;
-  DtbExtnProtocol.FdtGetUint32PropListSlice      = (DTB_GET_UINT32_PROP_LIST_SLICE)dtb_extn_get_uint32_prop_list_slice;
-  DtbExtnProtocol.FdtGetUint64Prop               = (DTB_GET_UINT64_PROP)dtb_extn_get_uint64_prop;
-  DtbExtnProtocol.FdtGetUint64PropList           = (DTB_GET_UINT64_PROP_LIST)dtb_extn_get_uint64_prop_list;
-  DtbExtnProtocol.FdtGetUint8Prop                = (DTB_GET_UINT8_PROP)dtb_extn_get_uint8_prop;
-  DtbExtnProtocol.FdtGetUint8PropList            = (DTB_GET_UINT8_PROP_LIST)dtb_extn_get_uint8_prop_list;
-  DtbExtnProtocol.FdtGetUint8PropListSlice       = (DTB_GET_UINT8_PROP_LIST_SLICE)dtb_extn_get_uint8_prop_list_slice;
-  DtbExtnProtocol.FdtGetUint16Prop               = (DTB_GET_UINT16_PROP)dtb_extn_get_uint16_prop;
-  DtbExtnProtocol.FdtGetUint16PropList           = (DTB_GET_UINT16_PROP_LIST)dtb_extn_get_uint16_prop_list;
-  DtbExtnProtocol.FdtGetUint16PropListSlice      = (DTB_GET_UINT16_PROP_LIST_SLICE)dtb_extn_get_uint16_prop_list_slice;
-  DtbExtnProtocol.FdtGetCacheOfSubnodes          = (DTB_GET_CACHE_OF_SUBNODES)dtb_extn_get_cache_of_subnodes;
-  DtbExtnProtocol.FdtGetUint64PropListSlice      = (DTB_GET_UINT64_PROP_LIST_SLICE)dtb_extn_get_uint64_prop_list_slice;
-  DtbExtnProtocol.FdtSetBlobHandle               = (DTB_SET_BLOB_HANDLE)dtb_extn_set_blob_handle;
-  DtbExtnProtocol.FdtCheckValidBlob              = (DTB_CHECK_VALID_BLOB)dtb_extn_check_for_valid_blob;
-  DtbExtnProtocol.FdtMergeOverlay                = (DTB_MERGE_OVERLAY)dtb_extn_merge_overlay;
-  DtbExtnProtocol.FdtGetBlobHandle               = (DTB_GET_BLOB_HANDLE)dtb_extn_get_blob_handle;
-  DtbExtnProtocol.FdtGetBlobSize                 = (DTB_GET_BLOB_SIZE)dtb_extn_get_blob_size;
-  DtbExtnProtocol.FdtInitRootHandleForDriverById =
+  DtbExtnProtocol.DtbExtnGetSizeOfSubnodeNames       = (DTB_GET_SIZE_OF_SUBNODE_NAMES)dtb_extn_get_size_of_subnode_names;
+  DtbExtnProtocol.DtbExtnGetSubnodeNames             = (DTB_GET_SUBNODE_NAMES)dtb_extn_get_subnode_names;
+  DtbExtnProtocol.DtbExtnNodeCmp                     = (DTB_NODE_CMP)dtb_extn_node_cmp;
+  DtbExtnProtocol.DtbExtnNodeCopy                    = (DTB_NODE_COPY)dtb_extn_node_copy;
+  DtbExtnProtocol.DtbExtnGetBooleanProp              = (DTB_GET_BOOLEAN_PROP)dtb_extn_get_boolean_prop;
+  DtbExtnProtocol.DtbExtnGetPropSize                 = (DTB_GET_PROP_SIZE)dtb_extn_get_prop_size;
+  DtbExtnProtocol.DtbExtnGetStringPropList           = (DTB_GET_STRING_PROP_LIST)dtb_extn_get_string_prop_list;
+  DtbExtnProtocol.DtbExtnGetUint32Prop               = (DTB_GET_UINT32_PROP)dtb_extn_get_uint32_prop;
+  DtbExtnProtocol.DtbExtnGetUint32PropList           = (DTB_GET_UINT32_PROP_LIST)dtb_extn_get_uint32_prop_list;
+  DtbExtnProtocol.DtbExtnGetUint32PropListSlice      = (DTB_GET_UINT32_PROP_LIST_SLICE)dtb_extn_get_uint32_prop_list_slice;
+  DtbExtnProtocol.DtbExtnGetUint64Prop               = (DTB_GET_UINT64_PROP)dtb_extn_get_uint64_prop;
+  DtbExtnProtocol.DtbExtnGetUint64PropList           = (DTB_GET_UINT64_PROP_LIST)dtb_extn_get_uint64_prop_list;
+  DtbExtnProtocol.DtbExtnGetUint8Prop                = (DTB_GET_UINT8_PROP)dtb_extn_get_uint8_prop;
+  DtbExtnProtocol.DtbExtnGetUint8PropList            = (DTB_GET_UINT8_PROP_LIST)dtb_extn_get_uint8_prop_list;
+  DtbExtnProtocol.DtbExtnGetUint8PropListSlice       = (DTB_GET_UINT8_PROP_LIST_SLICE)dtb_extn_get_uint8_prop_list_slice;
+  DtbExtnProtocol.DtbExtnGetUint16Prop               = (DTB_GET_UINT16_PROP)dtb_extn_get_uint16_prop;
+  DtbExtnProtocol.DtbExtnGetUint16PropList           = (DTB_GET_UINT16_PROP_LIST)dtb_extn_get_uint16_prop_list;
+  DtbExtnProtocol.DtbExtnGetUint16PropListSlice      = (DTB_GET_UINT16_PROP_LIST_SLICE)dtb_extn_get_uint16_prop_list_slice;
+  DtbExtnProtocol.DtbExtnGetCacheOfSubnodes          = (DTB_GET_CACHE_OF_SUBNODES)dtb_extn_get_cache_of_subnodes;
+  DtbExtnProtocol.DtbExtnGetUint64PropListSlice      = (DTB_GET_UINT64_PROP_LIST_SLICE)dtb_extn_get_uint64_prop_list_slice;
+  DtbExtnProtocol.DtbExtnSetBlobHandle               = (DTB_SET_BLOB_HANDLE)dtb_extn_set_blob_handle;
+  DtbExtnProtocol.DtbExtnCheckValidBlob              = (DTB_CHECK_VALID_BLOB)dtb_extn_check_for_valid_blob;
+  DtbExtnProtocol.DtbExtnMergeOverlay                = (DTB_MERGE_OVERLAY)dtb_extn_merge_overlay;
+  DtbExtnProtocol.DtbExtnGetBlobHandle               = (DTB_GET_BLOB_HANDLE)dtb_extn_get_blob_handle;
+  DtbExtnProtocol.DtbExtnGetBlobSize                 = (DTB_GET_BLOB_SIZE)dtb_extn_get_blob_size;
+  DtbExtnProtocol.DtbExtnInitRootHandleForDriverById =
     (DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_ID)dtb_extn_init_root_handle_for_driver_by_id;
-  DtbExtnProtocol.FdtGetNodeHandleByBlob           = (DTB_GET_NODE_HANDLE_BY_BLOB)dtb_extn_get_node_handle;
-  DtbExtnProtocol.FdtInitRootHandleForDriverByBlob =
+  DtbExtnProtocol.DtbExtnGetNodeHandleByBlob           = (DTB_GET_NODE_HANDLE_BY_BLOB)dtb_extn_get_node_handle;
+  DtbExtnProtocol.DtbExtnInitRootHandleForDriverByBlob =
     (DTB_INIT_ROOT_HANDLE_FOR_DRIVER_BY_BLOB)dtb_extn_init_root_handle_for_driver;
-  DtbExtnProtocol.FdtGetBoolProp = (DTB_GET_BOOL_PROP)dtb_extn_get_bool_prop;
+  DtbExtnProtocol.DtbExtnGetBoolProp = (DTB_GET_BOOL_PROP)dtb_extn_get_bool_prop;
 
   //
   // The HOB data is a pointer to the protocol structure.  DtbExtnDxe reads

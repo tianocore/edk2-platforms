@@ -44,13 +44,13 @@ typedef struct {
 
 **/
 INT32
-FdtGetNodeHandle (
+DtbExtnGetNodeHandle (
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
   IN CHAR8               *Name
   )
 {
   if (mDtbBlob == NULL) {
-    DEBUG ((DEBUG_ERROR, "FdtGetNodeHandle: mDtbBlob NULL!\n"));
+    DEBUG ((DEBUG_ERROR, "DtbExtnGetNodeHandle: mDtbBlob NULL!\n"));
     return -DTB_ERR_NULLPTR;
   }
 
@@ -398,7 +398,7 @@ Exit:
 
   /*
    * On any failure path, reset mDtbBlob to NULL so that
-   * FdtGetNodeHandle correctly returns -DTB_ERR_NULLPTR rather than
+   * DtbExtnGetNodeHandle correctly returns -DTB_ERR_NULLPTR rather than
    * operating on a stale or partially-initialised blob.
    */
   if (Status != EFI_SUCCESS) {
