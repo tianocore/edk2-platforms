@@ -25,7 +25,7 @@
 
 **/
 INT32
-FdtGetNodeHandle (
+DtbExtnGetNodeHandle (
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
   IN     CHAR8           *Name
   );
