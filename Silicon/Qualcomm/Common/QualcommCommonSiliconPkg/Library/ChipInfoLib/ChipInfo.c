@@ -8,8 +8,9 @@
     - Qfprom - Qualcomm Fuse Programmable Read-Only Memory
 **/
 
-#include <Uefi.h>
 #include <Base.h>
+#include <Uefi.h>
+#include <Library/BaseMemoryLib.h>
 #include <Protocol/ChipInfoProtocolTypes.h>
 #include "ChipInfoImage.h"
 #include "ChipInfoLocal.h"
@@ -108,6 +109,8 @@ ChipInfoGetChipIdString (
   )
 {
   UINT32  Len;
+
+  Len = 0;
 
   if (MaxLength < CHIP_INFO_MAX_ID_LENGTH) {
     Len = MaxLength;
@@ -256,9 +259,8 @@ ChipInfoGetQfpromChipId (
                             selected cluster.
 
   @return  EFI_SUCCESS if successful.
-  @return  EFI_INVALID_PARAMETER if CpuCluster exceeds the
-           number of clusters present.
-  @return  EFI_DEVICE_ERROR for other general errors.
+  @return  EFI_NOT_FOUND CpuCluster exceeds the number of clusters present.
+  @return  EFI_INVALID_PARAMETER Invalid mask address provided.
   @return  EFI_UNSUPPORTED if the per-cluster disabled-CPU masks are not
            available on this SMEM format.
 **/
@@ -270,7 +272,7 @@ ChipInfoGetDisabledCpus (
   )
 {
   if (Mask == NULL) {
-    return EFI_DEVICE_ERROR;
+    return EFI_INVALID_PARAMETER;
   }
 
   if (mChipInfoCtx.NumClusters == 0) {
@@ -289,7 +291,7 @@ ChipInfoGetDisabledCpus (
   }
 
   if (CpuCluster >= mChipInfoCtx.NumClusters) {
-    return EFI_INVALID_PARAMETER;
+    return EFI_NOT_FOUND;
   }
 
   if (mChipInfoCtx.CpuClusters == NULL) {
@@ -378,7 +380,7 @@ ChipInfoGetNumFunctionalClusters (
 
   @return  EFI_SUCCESS if both pointers were filled correctly.
   @return  EFI_INVALID_PARAMETER if either pointer is NULL.
-  @return  EFI_NOT_READY if called before ChipInfoInit.
+  @retval  EFI_NOT_READY ChipInfo not initialized.
 **/
 EFI_STATUS
 EFIAPI
@@ -423,6 +425,8 @@ ChipInfoGetDisabledFeatures (
 {
   UINT32                        Index;
   PLATFORM_INFO_PART_INFO_TYPE  *PartInfo;
+
+  ZeroMem (&PartInfo, sizeof (PartInfo));
 
   if ((Mask == NULL) || (Part == ChipInfoPartUnknown)) {
     return EFI_INVALID_PARAMETER;
@@ -478,6 +482,8 @@ ChipInfoIsPartDisabled (
 {
   UINT32                        Index;
   PLATFORM_INFO_PART_INFO_TYPE  *PartInfo;
+
+  ZeroMem (&PartInfo, sizeof (PartInfo));
 
   if ((Mask == NULL) || (Part == ChipInfoPartUnknown)) {
     return EFI_INVALID_PARAMETER;
