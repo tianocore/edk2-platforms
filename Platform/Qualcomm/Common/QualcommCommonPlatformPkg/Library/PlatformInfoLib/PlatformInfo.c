@@ -13,22 +13,22 @@
 /**
   Driver context.
 **/
-PlatformInfoDrvCtx  mPlatformInfoDrvCtx;
+PLATFORM_INFO_DRV_CTXT  mPlatformInfoDrvCtx;
 
 /**
   Returns the platform type.
 
   @return  Platform type if successful, or
-           PLATFORM_INFO_TYPE_UNKNOWN if called before PlatformInfo is
+           PlatformInfoTypeUnknown if called before PlatformInfo is
            initialized.
 **/
-PlatformInfoPlatformType
+PLATFORM_INFO_PLATFORM_TYPE
 EFIAPI
 PlatformInfoGetPlatformType (
   VOID
   )
 {
-  PlatformInfoDrvCtx  *DrvCtx;
+  PLATFORM_INFO_DRV_CTXT  *DrvCtx;
 
   DrvCtx = PlatformInfoGetDrvCtx ();
 
@@ -47,7 +47,7 @@ PlatformInfoGetPlatformSubtype (
   VOID
   )
 {
-  PlatformInfoDrvCtx  *DrvCtx;
+  PLATFORM_INFO_DRV_CTXT  *DrvCtx;
 
   DrvCtx = PlatformInfoGetDrvCtx ();
 
@@ -66,7 +66,7 @@ PlatformInfoGetPlatformVersion (
   VOID
   )
 {
-  PlatformInfoDrvCtx  *DrvCtx;
+  PLATFORM_INFO_DRV_CTXT  *DrvCtx;
 
   DrvCtx = PlatformInfoGetDrvCtx ();
 
@@ -85,7 +85,7 @@ PlatformInfoIsFusion (
   VOID
   )
 {
-  PlatformInfoDrvCtx  *DrvCtx;
+  PLATFORM_INFO_DRV_CTXT  *DrvCtx;
 
   DrvCtx = PlatformInfoGetDrvCtx ();
 
@@ -103,10 +103,10 @@ PlatformInfoIsFusion (
 EFI_STATUS
 EFIAPI
 PlatformInfoGetPlatformInfo (
-  OUT PlatformInfoPlatformInfoType  *Info
+  OUT PLATFORM_INFO_PLATFORM_INFO_TYPE  *Info
   )
 {
-  PlatformInfoDrvCtx  *DrvCtx;
+  PLATFORM_INFO_DRV_CTXT  *DrvCtx;
 
   DrvCtx = PlatformInfoGetDrvCtx ();
 
@@ -131,16 +131,16 @@ PlatformInfoGetPlatformInfo (
 EFI_STATUS
 EFIAPI
 PlatformInfoGetKeyValue (
-  IN  PlatformInfoKeyType  Key,
-  OUT UINT32               *Value
+  IN  PLATFORM_INFO_KEY_TYPE  Key,
+  OUT UINT32                  *Value
   )
 {
-  PlatformInfoDrvCtx  *DrvCtx;
-  UINT32               Index;
+  PLATFORM_INFO_DRV_CTXT  *DrvCtx;
+  UINT32                  Index;
 
   DrvCtx = PlatformInfoGetDrvCtx ();
 
-  if ((Key >= PLATFORM_INFO_NUM_KEYS) || (Value == NULL)) {
+  if ((Key >= PlatformInfoNumKeys) || (Value == NULL)) {
     return EFI_INVALID_PARAMETER;
   }
 
@@ -167,7 +167,7 @@ PlatformInfoGetOemVariant (
   VOID
   )
 {
-  PlatformInfoDrvCtx  *DrvCtx;
+  PLATFORM_INFO_DRV_CTXT  *DrvCtx;
 
   DrvCtx = PlatformInfoGetDrvCtx ();
 
@@ -179,7 +179,7 @@ PlatformInfoGetOemVariant (
 
   @return  Pointer to the driver context.
 **/
-PlatformInfoDrvCtx *
+PLATFORM_INFO_DRV_CTXT *
 EFIAPI
 PlatformInfoGetDrvCtx (
   VOID

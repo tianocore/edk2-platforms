@@ -10,17 +10,17 @@
 
 #include <Uefi.h>
 #include <Base.h>
-#include <ChipInfoDefs.h>
+#include <Protocol/ChipInfoProtocolTypes.h>
 #include "ChipInfoImage.h"
 #include "ChipInfoLocal.h"
 
 /**
-  Returns the version of the chip as a ChipInfoVersionType.
+  Returns the version of the chip as a CHIP_INFO_VERSION_TYPE.
 
   @return  Chip version if successful,
-           CHIPINFO_VERSION_UNKNOWN if called before ChipInfo is initialized.
+           CHIP_INFO_VERSION_UNKNOWN if called before ChipInfo is initialized.
 **/
-ChipInfoVersionType
+CHIP_INFO_VERSION_TYPE
 EFIAPI
 ChipInfoGetChipVersion (
   VOID
@@ -34,13 +34,13 @@ ChipInfoGetChipVersion (
 
   This raw version is a HW revision counter, strictly increasing with
   each new HW version (e.g. v1.0 = 0, v1.1 = 1, v2.0 = 3, ...). It
-  predates ChipInfoVersionType, and is now only used to detect patch
+  predates CHIP_INFO_VERSION_TYPE, and is now only used to detect patch
   revisions, i.e., the 'z' in vX.Y.Z, which aren't reflected in the
   value returned by ChipInfoGetChipVersion. Use ChipInfoGetChipVersion
   for everything else.
 
   @return  Chip version as read from HW, or
-           CHIPINFO_RAW_VERSION_UNKNOWN if called before ChipInfo is initialized.
+           CHIP_INFO_RAW_VERSION_UNKNOWN if called before ChipInfo is initialized.
 **/
 UINT32
 EFIAPI
@@ -52,13 +52,13 @@ ChipInfoGetRawChipVersion (
 }
 
 /**
-  Returns the chip ID as a ChipInfoIdType.
+  Returns the chip ID as a CHIP_INFO_ID_TYPE.
 
   @return  Chip ID associated with the part number read from HW, or
-           CHIPINFO_ID_UNKNOWN if no associated chip ID could be found,
+           ChipInfoIdUnknown if no associated chip ID could be found,
            or if called before ChipInfo is initialized.
 **/
-ChipInfoIdType
+CHIP_INFO_ID_TYPE
 EFIAPI
 ChipInfoGetChipId (
   VOID
@@ -70,11 +70,11 @@ ChipInfoGetChipId (
 /**
   Returns the chip ID as read from HW (i.e. the JTAG ID).
 
-  Rarely needed, except as a workaround until ChipInfoIdType is updated
+  Rarely needed, except as a workaround until CHIP_INFO_ID_TYPE is updated
   with support for new chips. Use ChipInfoGetChipId instead.
 
   @return  Chip ID as read from HW, or
-           CHIPINFO_RAW_ID_UNKNOWN if called before ChipInfo is initialized.
+           CHIP_INFO_RAW_ID_UNKNOWN if called before ChipInfo is initialized.
 **/
 UINT32
 EFIAPI
@@ -93,7 +93,7 @@ ChipInfoGetRawChipId (
                            chip ID string is unknown, this function copies
                            "UNKNOWN" into this buffer.
   @param[in]   MaxLength  Length of the string to copy. Max supported size
-                           is CHIPINFO_MAX_ID_LENGTH.
+                           is CHIP_INFO_MAX_ID_LENGTH.
 
   @return  EFI_SUCCESS if successful.
   @return  EFI_INVALID_PARAMETER if ChipIdStr is NULL, MaxLength is 0, or
@@ -109,13 +109,13 @@ ChipInfoGetChipIdString (
 {
   UINT32  Len;
 
-  if (MaxLength < CHIPINFO_MAX_ID_LENGTH) {
+  if (MaxLength < CHIP_INFO_MAX_ID_LENGTH) {
     Len = MaxLength;
   } else {
-    Len = CHIPINFO_MAX_ID_LENGTH;
+    Len = CHIP_INFO_MAX_ID_LENGTH;
   }
 
-  if (ChipInfoStrcpy (ChipIdStr, mChipInfoCtx.ChipIdString, Len) == NULL) {
+  if (ChipInfoStrCpy (ChipIdStr, mChipInfoCtx.ChipIdString, Len) == NULL) {
     return EFI_INVALID_PARAMETER;
   }
 
@@ -123,16 +123,16 @@ ChipInfoGetChipIdString (
 }
 
 /**
-  Returns the chip's family as a ChipInfoFamilyType.
+  Returns the chip's family as a CHIP_INFO_FAMILY_TYPE.
 
   This has no connection to the architectural family - it's used to group
   all revisions of a specific chip.
 
   @return  Chip family if successful, or
-           CHIPINFO_FAMILY_UNKNOWN if no associated chip family can be found,
+           ChipInfoFamilyUnknown if no associated chip family can be found,
            or if called before ChipInfo is initialized.
 **/
-ChipInfoFamilyType
+CHIP_INFO_FAMILY_TYPE
 EFIAPI
 ChipInfoGetChipFamily (
   VOID
@@ -148,10 +148,10 @@ ChipInfoGetChipFamily (
   0 = modem not supported, nonzero = modem supported.
 
   @return  Non-zero if modems are supported for this chip, or
-           CHIPINFO_MODEM_UNKNOWN if modems are not supported or if called
+           CHIP_INFO_MODEM_UNKNOWN if modems are not supported or if called
            before ChipInfo is initialized.
 **/
-ChipInfoModemType
+CHIP_INFO_MODEM_TYPE
 EFIAPI
 ChipInfoGetModemSupport (
   VOID
@@ -168,9 +168,9 @@ ChipInfoGetModemSupport (
   Combining the two values gives a globally unique ID for this device.
 
   @return  Serial number as read from HW, or
-           CHIPINFO_SERIAL_NUM_UNKNOWN if called before ChipInfo is initialized.
+           CHIP_INFO_SERIAL_NUM_UNKNOWN if called before ChipInfo is initialized.
 **/
-ChipInfoSerialNumType
+CHIP_INFO_SERIAL_NUM_TYPE
 EFIAPI
 ChipInfoGetSerialNumber (
   VOID
@@ -180,12 +180,12 @@ ChipInfoGetSerialNumber (
 }
 
 /**
-  Returns the foundry ID for the chip as a ChipInfoFoundryIdType.
+  Returns the foundry ID for the chip as a CHIP_INFO_FOUNDRY_ID_TYPE.
 
   @return  Foundry ID if successful, or
-           CHIPINFO_FOUNDRY_ID_UNKNOWN if called before ChipInfo is initialized.
+           ChipInfoFoundryIdUnknown if called before ChipInfo is initialized.
 **/
-ChipInfoFoundryIdType
+CHIP_INFO_FOUNDRY_ID_TYPE
 EFIAPI
 ChipInfoGetFoundryId (
   VOID
@@ -198,7 +198,7 @@ ChipInfoGetFoundryId (
   Returns the chip's architecture family number as read from HW.
 
   @return  Architectural family as read from HW, or
-           CHIPINFO_RAW_DEVICE_FAMILY_UNKNOWN if called before ChipInfo is
+           CHIP_INFO_RAW_DEVICE_FAMILY_UNKNOWN if called before ChipInfo is
            initialized.
 **/
 UINT32
@@ -216,7 +216,7 @@ ChipInfoGetRawDeviceFamily (
   Functionally, this is a generation counter.
 
   @return  Device number as read from HW, or
-           CHIPINFO_RAW_DEVICE_NUMBER_UNKNOWN if called before ChipInfo is
+           CHIP_INFO_RAW_DEVICE_NUMBER_UNKNOWN if called before ChipInfo is
            initialized.
 **/
 UINT32
@@ -234,10 +234,10 @@ ChipInfoGetRawDeviceNumber (
   Can be used along with the serial number to uniquely identify the chip.
 
   @return  Chip ID as read from QFPROM fuses if successful, or
-           CHIPINFO_QFPROM_CHIP_ID_UNKNOWN if called before ChipInfo is
+           CHIP_INFO_QFPROM_CHIP_ID_UNKNOWN if called before ChipInfo is
            initialized.
 **/
-ChipInfoQfpromChipIdType
+CHIP_INFO_QFPROM_CHIP_ID_TYPE
 EFIAPI
 ChipInfoGetQfpromChipId (
   VOID
@@ -304,7 +304,7 @@ ChipInfoGetDisabledCpus (
   Returns SKU and P-Code information for the current SoC.
 
   If the SKU_ID and/or P_CODE fuses are not blown, this function returns
-  the corresponding CHIPINFO_*_UNKNOWN value.
+  the corresponding CHIP_INFO_*_UNKNOWN value.
 
   @param[out]  Info  Pointer to a caller-allocated buffer to hold the SKU
                       information.
@@ -317,7 +317,7 @@ ChipInfoGetDisabledCpus (
 EFI_STATUS
 EFIAPI
 ChipInfoGetSku (
-  OUT ChipInfoSkuType  *Info
+  OUT CHIP_INFO_SKU_TYPE  *Info
   )
 {
   if (Info == NULL) {
@@ -327,8 +327,8 @@ ChipInfoGetSku (
   Info->FeatureCode = mChipInfoCtx.FeatureCode;
   Info->PCode       = mChipInfoCtx.PCode;
 
-  if ((mChipInfoCtx.FeatureCode == CHIPINFO_FEATURE_CODE_UNKNOWN) &&
-      (mChipInfoCtx.PCode == CHIPINFO_P_CODE_UNKNOWN))
+  if ((mChipInfoCtx.FeatureCode == ChipInfoFeatureCodeUnknown) &&
+      (mChipInfoCtx.PCode == ChipInfoPCodeUnknown))
   {
     return EFI_UNSUPPORTED;
   }
@@ -404,7 +404,7 @@ ChipInfoGetBootClusterAndCore (
   Returns the HW part-level disabled feature details from fuses, read
   from the QTV/PTE region.
 
-  @param[in]   Part  The ChipInfoPartType being queried.
+  @param[in]   Part  The CHIP_INFO_PART_TYPE being queried.
   @param[in]   Idx   Hardware instance of the selected part.
   @param[out]  Mask  Used to store the part-specific details.
 
@@ -416,20 +416,19 @@ ChipInfoGetBootClusterAndCore (
 EFI_STATUS
 EFIAPI
 ChipInfoGetDisabledFeatures (
-  IN  ChipInfoPartType  Part,
-  IN  UINT32            Idx,
-  OUT UINT32            *Mask
+  IN  CHIP_INFO_PART_TYPE  Part,
+  IN  UINT32               Idx,
+  OUT UINT32               *Mask
   )
 {
-  UINT32  Index;
+  UINT32                        Index;
+  PLATFORM_INFO_PART_INFO_TYPE  *PartInfo;
 
-  PlatformInfoPartInfoType  *PartInfo;
-
-  if ((Mask == NULL) || (Part == CHIPINFO_PART_UNKNOWN)) {
+  if ((Mask == NULL) || (Part == ChipInfoPartUnknown)) {
     return EFI_INVALID_PARAMETER;
   }
 
-  if (Part >= CHIPINFO_NUM_PARTS) {
+  if (Part >= ChipInfoNumParts) {
     return EFI_INVALID_PARAMETER;
   }
 
@@ -460,7 +459,7 @@ ChipInfoGetDisabledFeatures (
   TRUE indicates the part is completely disabled.
   Use ChipInfoGetDisabledFeatures to obtain partial disable information.
 
-  @param[in]   Part  The ChipInfoPartType being queried.
+  @param[in]   Part  The CHIP_INFO_PART_TYPE being queried.
   @param[in]   Idx   Hardware instance of the selected part.
   @param[out]  Mask  Pointer to a BOOLEAN to store the disabled status.
 
@@ -472,20 +471,19 @@ ChipInfoGetDisabledFeatures (
 EFI_STATUS
 EFIAPI
 ChipInfoIsPartDisabled (
-  IN  ChipInfoPartType  Part,
-  IN  UINT32            Idx,
-  OUT BOOLEAN           *Mask
+  IN  CHIP_INFO_PART_TYPE  Part,
+  IN  UINT32               Idx,
+  OUT BOOLEAN              *Mask
   )
 {
-  UINT32  Index;
+  UINT32                        Index;
+  PLATFORM_INFO_PART_INFO_TYPE  *PartInfo;
 
-  PlatformInfoPartInfoType  *PartInfo;
-
-  if ((Mask == NULL) || (Part == CHIPINFO_PART_UNKNOWN)) {
+  if ((Mask == NULL) || (Part == ChipInfoPartUnknown)) {
     return EFI_INVALID_PARAMETER;
   }
 
-  if (Part >= CHIPINFO_NUM_PARTS) {
+  if (Part >= ChipInfoNumParts) {
     return EFI_INVALID_PARAMETER;
   }
 

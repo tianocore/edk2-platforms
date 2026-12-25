@@ -9,7 +9,6 @@
     - Smem   - Shared Memory
 **/
 
-#include <Uefi.h>
 #include <Base.h>
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
@@ -27,7 +26,7 @@
 
   The query APIs read data from this structure.
 **/
-ChipInfoCtxType  mChipInfoCtx;
+CHIP_INFO_CTXT_TYPE  mChipInfoCtx;
 
 /**
   Populates mChipInfoCtx with the chip information read from Smem.
@@ -37,25 +36,25 @@ ChipInfoCtxType  mChipInfoCtx;
 STATIC
 VOID
 ChipInfoPopulateCtxFromSmem (
-  IN PlatformInfoSmemType  *Smem
+  IN PLATFORM_INFO_SMEM_TYPE  *Smem
   )
 {
-  UINT32                    *CpuClusters;
-  UINT32                    *DisabledFeaturesArray;
-  UINT32                    *CpuCoresArray;
-  UINT32                    ClusterArraySize;
-  PlatformInfoPartInfoType  *PartInfo;
-  UINT32                    Size;
-  UINTN                     ChipIdStrLen;
+  UINT32                        *CpuClusters;
+  UINT32                        *DisabledFeaturesArray;
+  UINT32                        *CpuCoresArray;
+  UINT32                        ClusterArraySize;
+  PLATFORM_INFO_PART_INFO_TYPE  *PartInfo;
+  UINT32                        Size;
+  UINTN                         ChipIdStrLen;
 
   mChipInfoCtx.RawPartNum     = Smem->RawChipId;
-  mChipInfoCtx.ChipInfoId     = (ChipInfoIdType)Smem->ChipId;
+  mChipInfoCtx.ChipInfoId     = (CHIP_INFO_ID_TYPE)Smem->ChipId;
   mChipInfoCtx.RevNumber      = Smem->RawChipVersion;
   mChipInfoCtx.Version        = Smem->ChipVersion;
-  mChipInfoCtx.FamilyId       = (ChipInfoFamilyType)Smem->ChipFamily;
+  mChipInfoCtx.FamilyId       = (CHIP_INFO_FAMILY_TYPE)Smem->ChipFamily;
   mChipInfoCtx.FamilyDeviceId = Smem->RawDeviceNumber;
   mChipInfoCtx.RawFamilyId    = Smem->RawDeviceFamily;
-  mChipInfoCtx.FoundryId      = (ChipInfoFoundryIdType)Smem->FoundryId;
+  mChipInfoCtx.FoundryId      = (CHIP_INFO_FOUNDRY_ID_TYPE)Smem->FoundryId;
   mChipInfoCtx.SerialNum      = Smem->ChipSerial;
   mChipInfoCtx.QfpromChipId   = Smem->QfpromChipId;
   mChipInfoCtx.ModemSupported = Smem->ModemSupported;
@@ -66,8 +65,8 @@ ChipInfoPopulateCtxFromSmem (
   // using AsciiStrCpyS directly on it.
   //
   ChipIdStrLen = AsciiStrnLenS (Smem->ChipIdStr, PLATFORM_INFO_SMEM_MAX_CHIP_ID_LENGTH);
-  if (ChipIdStrLen >= CHIPINFO_MAX_ID_LENGTH) {
-    ChipIdStrLen = CHIPINFO_MAX_ID_LENGTH - 1;
+  if (ChipIdStrLen >= CHIP_INFO_MAX_ID_LENGTH) {
+    ChipIdStrLen = CHIP_INFO_MAX_ID_LENGTH - 1;
   }
 
   CopyMem (mChipInfoCtx.ChipIdString, Smem->ChipIdStr, ChipIdStrLen);
@@ -76,7 +75,7 @@ ChipInfoPopulateCtxFromSmem (
   if (Smem->Format >= PLATFORM_INFO_VERSION (0, 14)) {
     mChipInfoCtx.NumClusters = Smem->NumClusters;
 
-    // Avoid crashes from DALSYS_Malloc on some images if size == 0
+    // Skip the cluster array handling when there are no clusters (size == 0)
     if (mChipInfoCtx.NumClusters > 0) {
       CpuClusters      = (UINT32 *)((UINT8 *)Smem + Smem->ClusterArrayOffset);
       ClusterArraySize = mChipInfoCtx.NumClusters * sizeof (UINT32);
@@ -91,7 +90,7 @@ ChipInfoPopulateCtxFromSmem (
     CopyMem (
       mChipInfoCtx.DisabledFeatures,
       DisabledFeaturesArray,
-      MIN (Smem->NumParts, (UINT32)CHIPINFO_NUM_PARTS) * sizeof (UINT32)
+      MIN (Smem->NumParts, (UINT32)ChipInfoNumParts) * sizeof (UINT32)
       );
   }
 
@@ -115,20 +114,20 @@ ChipInfoPopulateCtxFromSmem (
     CopyMem (
       mChipInfoCtx.PartialFeatures,
       DisabledFeaturesArray,
-      MIN (Smem->NumParts, (UINT32)CHIPINFO_NUM_PARTS) * sizeof (UINT32)
+      MIN (Smem->NumParts, (UINT32)ChipInfoNumParts) * sizeof (UINT32)
       );
   } else {
     CopyMem (
       mChipInfoCtx.PartialFeatures,
       mChipInfoCtx.DisabledFeatures,
-      CHIPINFO_NUM_PARTS * sizeof (UINT32)
+      ChipInfoNumParts * sizeof (UINT32)
       );
   }
 
   if (Smem->Format >= PLATFORM_INFO_VERSION (0, 22)) {
     CpuCoresArray = (UINT32 *)((UINT8 *)Smem + Smem->CpuCoresArrayOffset);
     // CpuCoresArray contains no. of cores per cluster for all clusters
-    ClusterArraySize        = mChipInfoCtx.NumClusters * sizeof (UINT32);
+    ClusterArraySize      = mChipInfoCtx.NumClusters * sizeof (UINT32);
     mChipInfoCtx.NumCores = AllocatePages (EFI_SIZE_TO_PAGES (ClusterArraySize));
     if (mChipInfoCtx.NumCores != NULL) {
       CopyMem (mChipInfoCtx.NumCores, CpuCoresArray, ClusterArraySize);
@@ -136,10 +135,10 @@ ChipInfoPopulateCtxFromSmem (
   }
 
   if (Smem->Format >= PLATFORM_INFO_VERSION (0, 23)) {
-    Size                    = Smem->NumPartInstances * sizeof (PlatformInfoPartInfoType);
+    Size                  = Smem->NumPartInstances * sizeof (PLATFORM_INFO_PART_INFO_TYPE);
     mChipInfoCtx.PartInfo = AllocatePages (EFI_SIZE_TO_PAGES (Size));
     if (mChipInfoCtx.PartInfo != NULL) {
-      PartInfo = (PlatformInfoPartInfoType *)((UINT8 *)Smem + Smem->PartInstancesOffset);
+      PartInfo = (PLATFORM_INFO_PART_INFO_TYPE *)((UINT8 *)Smem + Smem->PartInstancesOffset);
       CopyMem (mChipInfoCtx.PartInfo, PartInfo, Size);
       mChipInfoCtx.PartInfoLen = Smem->NumPartInstances;
     }
@@ -160,22 +159,25 @@ ChipInfoInit (
   VOID
   )
 {
-  PlatformInfoSmemType  *Smem;
+  PLATFORM_INFO_SMEM_TYPE  *Smem;
 
   if (mChipInfoCtx.InitComplete) {
     return EFI_SUCCESS;
   }
 
-  // Get the address of the SoCInfo structure using the
-  // image-specific API
+  //
+  // Get the address of the SoCInfo structure using the image-specific API
+  //
   Smem = ChipInfoGetSocInfo ();
 
   if (Smem == NULL) {
+    //
     // This will only happen in pre-sil on a standalone build.
     // Return SUCCESS using the UNKNOWN values for each field,
     // and let the information be set manually. However, mark the driver as
     // initialized, to record that this has happened.
-    AsciiStrCpyS (mChipInfoCtx.ChipIdString, CHIPINFO_MAX_ID_LENGTH, "UNKNOWN");
+    //
+    AsciiStrCpyS (mChipInfoCtx.ChipIdString, CHIP_INFO_MAX_ID_LENGTH, "UNKNOWN");
     mChipInfoCtx.InitComplete = TRUE;
     return EFI_SUCCESS;
   }
