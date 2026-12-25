@@ -13,42 +13,42 @@
 #pragma once
 
 #include <Base.h>
-#include <ChipInfoDefs.h>
+#include <Protocol/ChipInfoProtocolTypes.h>
 #include <Library/ChipInfoLib.h>
 #include <ChipPlatformInfoSmem.h>
 
 /**
-  ChipInfoType
+  CHIP_INFO_TYPE
 
   Container for all chip info
 **/
 typedef struct {
-  BOOLEAN                     InitComplete;                          ///< Driver has been initialized
-  UINT32                      RawPartNum;                            ///< JTAG ID/Device Number
-  ChipInfoIdType              ChipInfoId;                            ///< Sequential ID, unique across all chips
-  ChipInfoVersionType         Version;                               ///< Major and Minor versions
-  UINT32                      RevNumber;                             ///< HW revision (e.g. 0=v1.0, 1=v1.1, 2=v2.0)
-  ChipInfoFamilyType          FamilyId;                              ///< Internal family (distinct from arch family)
-  UINT32                      FamilyDeviceId;                        ///< Device ID, unique within this family
-  UINT32                      RawFamilyId;                           ///< Architectural family number
-  ChipInfoFoundryIdType       FoundryId;                             ///< Foundry in which the chip was manufactured
-  ChipInfoSerialNumType       SerialNum;                             ///< Unique (within chip family) serial number
-  ChipInfoQfpromChipIdType    QfpromChipId;                          ///< Chip ID read from QFPROM fuses
-  ChipInfoModemType           ModemSupported;                        ///< Whether modem hardware is supported
-  CHAR8                       ChipIdString[CHIPINFO_MAX_ID_LENGTH];  ///< The chip's name as a string, e.g. "MSM8998"
-  UINT32                      NumClusters;                           ///< Number of CPU clusters
-  UINT32                      *CpuClusters;                          ///< Bitmask of disabled CPU cores, per cluster
-  UINT32                      DisabledFeatures[CHIPINFO_NUM_PARTS];  ///< Fuse data for supported parts (cam/video/etc)
-  ChipInfoFeatureCodeType     FeatureCode;                           ///< Feature Code enum for this device
-  ChipInfoPCodeType           PCode;                                 ///< PCode enum for this device
-  UINT32                      NumFunctionalClusters;                 ///< Number of clusters with >=1 functional core
-  UINT32                      BootCluster;                           ///< zero-indexed boot cluster
-  UINT32                      BootCore;                              ///< zero-indexed boot core
-  UINT32                      RawPackageType;                        ///< Raw package type
-  UINT32                      PartialFeatures[CHIPINFO_NUM_PARTS];   ///< Qultivate Fuse value for each part
-  UINT32                      *NumCores;                             ///< Number of CPU cores, per cluster
-  PlatformInfoPartInfoType    *PartInfo;                             ///< Per-instance Qultivate info, all plan parts
-  UINT32                      PartInfoLen;                           ///< Number of entries in PartInfo
-} ChipInfoCtxType;
+  BOOLEAN                          InitComplete;                          ///< Driver has been initialized
+  UINT32                           RawPartNum;                            ///< JTAG ID/Device Number
+  CHIP_INFO_ID_TYPE                ChipInfoId;                            ///< Sequential ID, unique across all chips
+  CHIP_INFO_VERSION_TYPE           Version;                               ///< Major and Minor versions
+  UINT32                           RevNumber;                             ///< HW revision (e.g. 0=v1.0, 1=v1.1, 2=v2.0)
+  CHIP_INFO_FAMILY_TYPE            FamilyId;                              ///< Internal family (distinct from arch family)
+  UINT32                           FamilyDeviceId;                        ///< Device ID, unique within this family
+  UINT32                           RawFamilyId;                           ///< Architectural family number
+  CHIP_INFO_FOUNDRY_ID_TYPE        FoundryId;                             ///< Foundry in which the chip was manufactured
+  CHIP_INFO_SERIAL_NUM_TYPE        SerialNum;                             ///< Unique (within chip family) serial number
+  CHIP_INFO_QFPROM_CHIP_ID_TYPE    QfpromChipId;                          ///< Chip ID read from QFPROM fuses
+  CHIP_INFO_MODEM_TYPE             ModemSupported;                        ///< Whether modem hardware is supported
+  CHAR8                            ChipIdString[CHIP_INFO_MAX_ID_LENGTH]; ///< The chip's name as a string, e.g. "MSM8998"
+  UINT32                           NumClusters;                           ///< Number of CPU clusters
+  UINT32                           *CpuClusters;                          ///< Bitmask of disabled CPU cores, per cluster
+  UINT32                           DisabledFeatures[ChipInfoNumParts];    ///< Fuse data for supported parts (cam/video/etc)
+  CHIP_INFO_FEATURE_CODE_TYPE      FeatureCode;                           ///< Feature Code enum for this device
+  CHIP_INFO_P_CODE_TYPE            PCode;                                 ///< PCode enum for this device
+  UINT32                           NumFunctionalClusters;                 ///< Number of clusters with >=1 functional core
+  UINT32                           BootCluster;                           ///< zero-indexed boot cluster
+  UINT32                           BootCore;                              ///< zero-indexed boot core
+  UINT32                           RawPackageType;                        ///< Raw package type
+  UINT32                           PartialFeatures[ChipInfoNumParts];     ///< Qultivate Fuse value for each part
+  UINT32                           *NumCores;                             ///< Number of CPU cores, per cluster
+  PLATFORM_INFO_PART_INFO_TYPE     *PartInfo;                             ///< Per-instance Qultivate info, all plan parts
+  UINT32                           PartInfoLen;                           ///< Number of entries in PartInfo
+} CHIP_INFO_CTXT_TYPE;
 
-extern ChipInfoCtxType  mChipInfoCtx;
+extern CHIP_INFO_CTXT_TYPE  mChipInfoCtx;

@@ -20,7 +20,6 @@
 #include <Library/PlatformInfoLib.h>
 #include <Library/PrePiLib.h>
 #include <BootSharedImemCookie.h>
-#include <PlatformInfoDefs.h>
 
 STATIC CONST VOID  *mDtbBlob = NULL;
 
@@ -100,11 +99,11 @@ GetChipAndBoardInfo (
   OUT DTFRAMEWORK_CHIP_PLAT_INFO  *ChipPlatInfoProp
   )
 {
-  UINT32                         ChipInfoVersion;
-  UINT32                         BoardInfoVersion;
-  EFI_STATUS                     Status;
-  EFI_STATUS                     PlatformInfoStatus;
-  PlatformInfoPlatformInfoType   PlatformInfo;
+  UINT32                            ChipInfoVersion;
+  UINT32                            BoardInfoVersion;
+  EFI_STATUS                        Status;
+  EFI_STATUS                        PlatformInfoStatus;
+  PLATFORM_INFO_PLATFORM_INFO_TYPE  PlatformInfo;
 
   if (ChipPlatInfoProp == NULL) {
     DEBUG ((DEBUG_ERROR, "Null parameter passed\n"));

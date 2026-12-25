@@ -21,7 +21,7 @@
   @return  A pointer to the socinfo structure if successful,
            NULL if not successful
 **/
-PlatformInfoSmemType *
+PLATFORM_INFO_SMEM_TYPE *
 EFIAPI
 ChipInfoGetSocInfo (
   VOID
@@ -55,7 +55,7 @@ ChipInfoUnmapSmem (
 **/
 CHAR8 *
 EFIAPI
-ChipInfoStrcpy (
+ChipInfoStrCpy (
   IN OUT CHAR8        *Dest,
   IN     CONST CHAR8  *Src,
   IN     UINT32       DestLen

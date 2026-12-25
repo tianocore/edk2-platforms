@@ -25,12 +25,12 @@
 STATIC
 EFI_STATUS
 PlatformInfoPopulateCtxFromSmem (
-  IN OUT PlatformInfoDrvCtx    *DrvCtx,
-  IN     PlatformInfoSmemType  *Smem
+  IN OUT PLATFORM_INFO_DRV_CTXT   *DrvCtx,
+  IN     PLATFORM_INFO_SMEM_TYPE  *Smem
   )
 {
-  UINT32                Size;
-  PlatformInfoKvpsType  *Kvps;
+  UINT32                   Size;
+  PLATFORM_INFO_KVPS_TYPE  *Kvps;
 
   DrvCtx->PlatformInfo.PlatformType = Smem->PlatformType;
   DrvCtx->PlatformInfo.Version      = Smem->PlatformVersion;
@@ -43,13 +43,13 @@ PlatformInfoPopulateCtxFromSmem (
 
   if (Smem->Format >= PLATFORM_INFO_VERSION (0, 18)) {
     if (Smem->NumKvps > 0) {
-      Size          = sizeof (PlatformInfoKvpsType) * Smem->NumKvps;
+      Size         = sizeof (PLATFORM_INFO_KVPS_TYPE) * Smem->NumKvps;
       DrvCtx->Kvps = AllocatePages (EFI_SIZE_TO_PAGES (Size));
       if (DrvCtx->Kvps == NULL) {
         return EFI_OUT_OF_RESOURCES;
       }
 
-      Kvps = (PlatformInfoKvpsType *)((UINT8 *)Smem + Smem->KvpsOffset);
+      Kvps = (PLATFORM_INFO_KVPS_TYPE *)((UINT8 *)Smem + Smem->KvpsOffset);
       CopyMem (DrvCtx->Kvps, Kvps, Size);
       DrvCtx->NumKvps = Smem->NumKvps;
     }
@@ -70,10 +70,10 @@ PlatformInfoInit (
   VOID
   )
 {
-  PlatformInfoDrvCtx    *DrvCtx;
-  UINTN                 Size;
-  PlatformInfoSmemType  *Smem;
-  EFI_STATUS            Status;
+  PLATFORM_INFO_DRV_CTXT   *DrvCtx;
+  UINTN                    Size;
+  PLATFORM_INFO_SMEM_TYPE  *Smem;
+  EFI_STATUS               Status;
 
   DrvCtx = PlatformInfoGetDrvCtx ();
 
