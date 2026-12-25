@@ -108,6 +108,22 @@ ChipInfoGetChipIdString (
   );
 
 /**
+  Copies the chip marketing name to the caller's buffer.
+
+  @param[out] MarketingNameStr  Buffer that receives the marketing name.
+  @param[in]  MaxLength         Size of the output buffer.
+
+  @retval EFI_SUCCESS  The marketing name was copied successfully.
+  @retval EFI_INVALID_PARAMETER The marketing name was not copied.
+**/
+EFI_STATUS
+EFIAPI
+ChipInfoGetMarketingNameString (
+  OUT CHAR8   *MarketingNameStr,
+  IN  UINT32  MaxLength
+  );
+
+/**
   Returns the chip's family as a CHIP_INFO_FAMILY_TYPE.
 
   The chip family is used to group all variants of an SOC.

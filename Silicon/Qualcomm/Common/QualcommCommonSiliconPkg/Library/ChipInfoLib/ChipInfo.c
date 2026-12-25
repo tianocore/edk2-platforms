@@ -145,6 +145,28 @@ ChipInfoGetChipFamily (
 }
 
 /**
+  Copies the chip marketing name to the caller's buffer.
+
+  @param[out] MarketingNameStr  Buffer that receives the marketing name.
+  @param[in]  MaxLength         Size of the output buffer.
+
+  @retval EFI_SUCCESS  The marketing name was copied successfully.
+  @retval EFI_INVALID_PARAMETER The marketing name was not copied.
+**/
+EFI_STATUS
+EFIAPI
+ChipInfoGetMarketingNameString (
+  OUT CHAR8   *MarketingNameStr,
+  IN  UINT32  MaxLength
+  )
+{
+  EFI_STATUS  Status;
+
+  Status = ChipInfoGetChipIdString (MarketingNameStr, MaxLength);
+  return Status;
+}
+
+/**
   Returns whether or not the chip supports a modem.
 
   The value returned should be treated as indicating the presence of a modem:
