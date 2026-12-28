@@ -109,6 +109,8 @@ ChipInfoGetChipIdString (
 {
   UINT32  Len;
 
+  Len = 0;
+
   if (MaxLength < CHIP_INFO_MAX_ID_LENGTH) {
     Len = MaxLength;
   } else {
