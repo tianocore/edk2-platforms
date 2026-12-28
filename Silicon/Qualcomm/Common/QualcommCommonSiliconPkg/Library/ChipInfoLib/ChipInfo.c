@@ -10,6 +10,7 @@
 
 #include <Uefi.h>
 #include <Base.h>
+#include <Library/BaseMemoryLib.h>
 #include <ChipInfoDefs.h>
 #include "ChipInfoImage.h"
 #include "ChipInfoLocal.h"
@@ -427,6 +428,8 @@ ChipInfoGetDisabledFeatures (
 
   PLATFORM_INFO_PART_INFO_TYPE  *PartInfo;
 
+  ZeroMem (&PartInfo, sizeof (PartInfo));
+
   if ((Mask == NULL) || (Part == ChipInfoPartUnknown)) {
     return EFI_INVALID_PARAMETER;
   }
@@ -482,6 +485,8 @@ ChipInfoIsPartDisabled (
   UINT32  Index;
 
   PLATFORM_INFO_PART_INFO_TYPE  *PartInfo;
+
+  ZeroMem (&PartInfo, sizeof (PartInfo));
 
   if ((Mask == NULL) || (Part == ChipInfoPartUnknown)) {
     return EFI_INVALID_PARAMETER;
