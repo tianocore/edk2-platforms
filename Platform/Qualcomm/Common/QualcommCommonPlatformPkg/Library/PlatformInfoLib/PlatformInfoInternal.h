@@ -16,24 +16,24 @@
 typedef struct {
   UINT32    Key;
   UINT32    Value;
-} PlatformInfoKvpsType;
+} PLATFORM_INFO_KVPS_TYPE;
 
 /**
   PlatformInfo driver context.
 **/
 typedef struct {
-  BOOLEAN                         Initialized;
-  PlatformInfoPlatformInfoType    PlatformInfo;
-  UINT32                          NumKvps;
-  PlatformInfoKvpsType            *Kvps;
-} PlatformInfoDrvCtx;
+  BOOLEAN                             Initialized;
+  PLATFORM_INFO_PLATFORM_INFO_TYPE    PlatformInfo;
+  UINT32                              NumKvps;
+  PLATFORM_INFO_KVPS_TYPE             *Kvps;
+} PLATFORM_INFO_DRV_CTXT;
 
 /**
   Returns a pointer to the driver context, initializing it if necessary.
 
   @return  Pointer to the driver context.
 **/
-PlatformInfoDrvCtx *
+PLATFORM_INFO_DRV_CTXT *
 EFIAPI
 PlatformInfoGetDrvCtx (
   VOID

@@ -20,10 +20,10 @@
   Returns the platform type.
 
   @return  Platform type if successful, or
-           PLATFORM_INFO_TYPE_UNKNOWN if called before PlatformInfo is
+           PlatformInfoTypeUnknown if called before PlatformInfo is
            initialized.
 **/
-PlatformInfoPlatformType
+PLATFORM_INFO_PLATFORM_TYPE
 EFIAPI
 PlatformInfoGetPlatformType (
   VOID
@@ -78,8 +78,8 @@ PlatformInfoIsFusion (
 EFI_STATUS
 EFIAPI
 PlatformInfoGetKeyValue (
-  IN  PlatformInfoKeyType  Key,
-  OUT UINT32               *Value
+  IN  PLATFORM_INFO_KEY_TYPE  Key,
+  OUT UINT32                  *Value
   );
 
 /**
@@ -125,7 +125,7 @@ PlatformInfoGetOemVariant (
 EFI_STATUS
 EFIAPI
 PlatformInfoGetPlatformInfo (
-  OUT PlatformInfoPlatformInfoType  *Info
+  OUT PLATFORM_INFO_PLATFORM_INFO_TYPE  *Info
   );
 
 /**
