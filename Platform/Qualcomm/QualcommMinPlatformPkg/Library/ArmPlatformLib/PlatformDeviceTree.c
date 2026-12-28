@@ -46,7 +46,7 @@ typedef struct {
 INT32
 FdtGetNodeHandle (
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN CHAR8               *Name
+  IN CHAR8                     *Name
   )
 {
   if (mDtbBlob == NULL) {
@@ -100,11 +100,11 @@ GetChipAndBoardInfo (
   OUT DTFRAMEWORK_CHIP_PLAT_INFO  *ChipPlatInfoProp
   )
 {
-  UINT32                         ChipInfoVersion;
-  UINT32                         BoardInfoVersion;
-  EFI_STATUS                     Status;
-  EFI_STATUS                     PlatformInfoStatus;
-  PlatformInfoPlatformInfoType   PlatformInfo;
+  UINT32                            ChipInfoVersion;
+  UINT32                            BoardInfoVersion;
+  EFI_STATUS                        Status;
+  EFI_STATUS                        PlatformInfoStatus;
+  PLATFORM_INFO_PLATFORM_INFO_TYPE  PlatformInfo;
 
   if (ChipPlatInfoProp == NULL) {
     DEBUG ((DEBUG_ERROR, "Null parameter passed\n"));
@@ -298,7 +298,7 @@ DtbInit (
   )
 {
   DTB_UEFI_CONFIG                        DtbConfig;
-  DTB_EXTN_NODE_HANDLE                         Node;
+  DTB_EXTN_NODE_HANDLE                   Node;
   EFI_STATUS                             Status;
   EFI_STATUS                             ChipInfoStatus;
   INTN                                   ReturnCode;

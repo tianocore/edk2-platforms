@@ -22,19 +22,19 @@
   Common way to access the socinfo SMEM region, since not all images
   have an SMEM driver for accessing socinfo.
 
-  @retval  Non-NULL  Pointer to the PlatformInfoSmemType structure in SMEM.
+  @retval  Non-NULL  Pointer to the PLATFORM_INFO_SMEM_TYPE structure in SMEM.
   @retval  NULL      SMEM address is unavailable or the region size is zero.
 
 **/
-PlatformInfoSmemType *
+PLATFORM_INFO_SMEM_TYPE *
 EFIAPI
 ChipInfoGetSocInfo (
   VOID
   )
 {
-  PlatformInfoSmemType  *Smem;
-  UINTN                 Size;
-  EFI_STATUS            Status;
+  PLATFORM_INFO_SMEM_TYPE  *Smem;
+  UINTN                    Size;
+  EFI_STATUS               Status;
 
   Status = QualcommSmemLookup (
              QUALCOMM_SMEM_HOST_COMMON,
@@ -81,7 +81,7 @@ ChipInfoUnmapSmem (
 **/
 CHAR8 *
 EFIAPI
-ChipInfoStrcpy (
+ChipInfoStrCpy (
   IN OUT CHAR8        *Dest,
   IN     CONST CHAR8  *Src,
   IN     UINT32       DestLen
