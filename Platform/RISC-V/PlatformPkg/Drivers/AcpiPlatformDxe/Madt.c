@@ -222,7 +222,11 @@ InstallMadt (
     Aplic->Id      = (UINT8)SocketIdx;
     Aplic->Flags   = 0;
     ZeroMem (Aplic->HwId, sizeof (Aplic->HwId));
-    Aplic->NumIdcs    = (UINT16)Topo->HartsPerSocket[SocketIdx];
+    //
+    // An APLIC in MSI mode (delegating to an IMSIC) has no directly-wired
+    // hart IDCs, so NumIdcs is zero. A wired APLIC exposes one IDC per hart.
+    //
+    Aplic->NumIdcs    = Topo->Intc[SocketIdx].IsMsiMode ? 0 : (UINT16)Topo->HartsPerSocket[SocketIdx];
     Aplic->NumSources = (UINT16)Topo->Intc[SocketIdx].NumSources;
     Aplic->GsiBase    = Topo->Intc[SocketIdx].GsiBase;
     Aplic->BaseAddr   = Topo->Intc[SocketIdx].Base;

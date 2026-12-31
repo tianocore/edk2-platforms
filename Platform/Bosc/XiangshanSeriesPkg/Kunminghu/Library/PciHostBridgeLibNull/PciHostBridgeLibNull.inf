@@ -1,0 +1,20 @@
+## @file
+#  Null PCI Host Bridge Library instance for platforms without PCIe.
+#
+#  Copyright (c) 2026, Bosc. All rights reserved.<BR>
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = PciHostBridgeLibNull
+  FILE_GUID                      = 7F2E9B4A-6C1D-4E8F-9A0B-3C5D7E8F9A1B
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = PciHostBridgeLib
+
+[Sources]
+  PciHostBridgeLibNull.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec

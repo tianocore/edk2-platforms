@@ -1,0 +1,34 @@
+## @file
+#  RISC-V SMBIOS Library.
+#
+#  Copyright (c) 2026, hengyijiyuan. All rights reserved.<BR>
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = RiscVSmbiosLib
+  FILE_GUID                      = 4D42A01C-8063-4897-93E4-8E5569141980
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = RiscVSmbiosLib|DXE_DRIVER
+
+[Sources]
+  RiscVSmbiosLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  Platform/RISC-V/PlatformPkg/RiscVPlatformPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  HobLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+
+[Protocols]
+  gEfiSmbiosProtocolGuid              ## CONSUMES
+  gFdtClientProtocolGuid              ## CONSUMES

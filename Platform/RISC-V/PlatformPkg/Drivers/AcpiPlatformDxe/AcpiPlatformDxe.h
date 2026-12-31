@@ -53,6 +53,7 @@
 
 #define RISCV_MAX_SOCKETS  16
 #define RISCV_MAX_HARTS    512
+#define RISCV_MAX_VIRTIO   16
 
 // ---------------------------------------------------------------------------
 // Per-socket interrupt controller resource
@@ -63,6 +64,7 @@ typedef struct {
   UINT64    Size;          ///< MMIO size from FDT reg
   UINT32    NumSources;    ///< riscv,num-sources (APLIC)
   UINT32    GsiBase;       ///< Accumulated GSI base for this socket
+  BOOLEAN   IsMsiMode;     ///< APLIC delegates to IMSIC (msi-parent present)
 } INTC_RESOURCE;
 
 // ---------------------------------------------------------------------------
@@ -74,6 +76,15 @@ typedef struct {
   UINT32    NumberOfIds;
   UINT32    DestinationDeviceIdBase;
 } PCIE_IOMMU_ID_MAPPING;
+
+//
+// One virtio-mmio transport discovered from the FDT.
+//
+typedef struct {
+  UINT64    Base;    ///< MMIO base address from FDT reg
+  UINT64    Size;    ///< MMIO size from FDT reg
+  UINT32    Gsi;     ///< GSI from FDT interrupts-extended
+} VIRTIO_DEVICE;
 
 typedef struct {
   //
@@ -114,6 +125,15 @@ typedef struct {
   UINT64                   UartBase;             ///< UART MMIO base
   UINT64                   UartSize;             ///< UART MMIO size
   UINT32                   UartIrq;              ///< UART GSI
+  UINT32                   UartRegShift;         ///< UART reg-shift (0 = byte access)
+  UINT32                   UartRegIoWidth;       ///< UART reg-io-width (1 = 8-bit)
+  UINT32                   UartClock;            ///< UART input clock in Hz (0 = unknown)
+
+  //
+  // virtio-mmio transports
+  //
+  UINT32                   NumVirtio;            ///< Number of virtio-mmio transports
+  VIRTIO_DEVICE            Virtio[RISCV_MAX_VIRTIO]; ///< virtio-mmio transport list
 
   //
   // IOMMU
