@@ -84,6 +84,49 @@ Create a directory `$WORKSPACE` to hold the source code of the components.
   truncate -s 32M ./RISCV_SERVER_REF_VARS.fd
   ```
 
+## Building with stuart
+
+`PlatformBuild.py` builds the firmware with the
+[EDK II pytools](https://github.com/tianocore/edk2-pytool-extensions). The
+commands below run in the root directory of edk2-platforms. They need no other
+source code: the first stuart command clones edk2 and edk2-non-osi into the
+directories `EDK2` and `edk2-non-osi` there.
+
+  ```
+  python3 -m venv ../venv
+  . ../venv/bin/activate
+  pip install edk2-pytool-library edk2-pytool-extensions
+  export GCC_RISCV64_PREFIX=riscv64-linux-gnu-
+
+  PLATFORM=Platform/Qemu/RiscVServerRef/PlatformBuild.py
+  stuart_ci_setup -c $PLATFORM
+  pip install -r EDK2/pip-requirements.txt
+  stuart_update -c $PLATFORM
+  python EDK2/BaseTools/Edk2ToolsBuild.py -t GCC
+  stuart_build -c $PLATFORM TARGET=RELEASE
+  ```
+
+Besides the two flash images the build writes `QEMU_CODE.fd` and `QEMU_VARS.fd`
+to `Build/RiscVServerRef/RELEASE_GCC/FV`. They have the size that QEMU needs.
+
+A definition of the DSC file is set with `BLD_*_`, for example
+`BLD_*_TTY_TERMINAL=TRUE`.
+
+To boot the firmware to the UEFI Shell and check that the ACPI tables are
+installed, add `--FlashRom`, or `--FlashOnly` if the firmware is built already:
+
+  ```
+  stuart_build -c $PLATFORM TARGET=RELEASE --FlashOnly
+  ```
+
+| Variable       | Default               | Meaning                                     |
+|----------------|-----------------------|---------------------------------------------|
+| `QEMU_PATH`    | `qemu-system-riscv64` | The QEMU program                            |
+| `QEMU_BIOS`    | That of QEMU          | OpenSBI firmware image                      |
+| `QEMU_TIMEOUT` | `300`                 | Seconds after which the boot test has failed |
+
+The serial log is `Build/RiscVServerRef/RELEASE_GCC/QemuRun/serial.log`.
+
 # Running
 
   The resulting `RISCV_SERVER_REF_CODE.fd` file contains the firmware code

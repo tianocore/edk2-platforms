@@ -4,3 +4,9 @@
 __pycache__/
 tags/
 .vscode/
+
+# Output and dependencies of stuart
+/Build/
+/Conf/
+/EDK2/
+/edk2-non-osi/
